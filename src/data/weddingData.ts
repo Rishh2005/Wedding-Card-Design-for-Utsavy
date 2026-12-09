@@ -1,0 +1,404 @@
+import type { CSSProperties } from 'react';
+
+export type Lang = 'en' | 'hi';
+
+export type CropSpec = [img: 'i1' | 'i2' | 'i3' | 'i4' | 'i5', fx: number, fy: number, scale: number, round?: number];
+
+export interface WeddingEvent {
+  o: number;
+  t: string;
+  d: number;
+  en: string;
+  hi: string;
+  x: string;
+}
+
+export interface GalleryPhoto {
+  id: string;
+  crop?: CropSpec;
+  imageUrl?: string;
+  en: string;
+  hi: string;
+  date: string;
+  captionEn: string;
+  captionHi: string;
+}
+
+export type StoryItem = [crop: CropSpec, en: string, hi: string, date: string, desc: string, customUrl?: string];
+
+export interface CultItem {
+  id: string;
+  crop?: CropSpec;
+  imageUrl?: string;
+  round?: boolean;
+  en: string;
+  hi: string;
+  desc: string;
+}
+
+export type WishItem = [author: string, message: string];
+
+export const IMG_ROKA_SAGAI = '/src/assets/images/rajasthan_roka_sagai_1796716426255.jpg';
+export const IMG_BARAAT_GHODI = '/src/assets/images/rajasthan_baraat_ghodi_1796716425627.jpg';
+export const IMG_GHOOMAR_DANCE = '/src/assets/images/rajasthan_ghoomar_dance_1796716427085.jpg';
+export const IMG_MEHENDI_HANDS = '/src/assets/images/rajasthan_mehendi_hands_1796716426655.jpg';
+export const IMG_WEDDING_MANDAP = '/src/assets/images/rajasthan_wedding_mandap_1796716427558.jpg';
+export const IMG_ROYAL_THALI = '/src/assets/images/rajasthan_royal_thali_1796716428469.jpg';
+
+export const IMG_CHAI_CHARCHA = '/src/assets/images/story_chai_charcha_1796717431499.jpg';
+export const IMG_FIRST_HELLO = '/src/assets/images/story_first_hello_1796717433585.jpg';
+export const IMG_PARIVAAR_KHEER = '/src/assets/images/story_parivaar_kheer_1796717431373.jpg';
+export const IMG_COUPLE_WALK = '/src/assets/images/story_couple_walk_1796717433397.jpg';
+export const IMG_SANGEET_DHOLAK = '/src/assets/images/story_sangeet_dholak_1796717431333.jpg';
+export const IMG_NIGHT_COURTYARD = '/src/assets/images/story_night_courtyard_1796717433350.jpg';
+
+export const WEDDING_CONFIG = {
+  groom: { en: 'Rishabh', hi: 'ऋषभ' },
+  bride: { en: 'Priyal', hi: 'प्रियल' },
+  date: '2027-02-21',
+  time: '11:00',
+  invited: '2026-12-01',
+  venue: 'The Royal Haveli Palace, Amer Road, Jaipur',
+  city: 'Jaipur, Rajasthan',
+  map: 'https://www.google.com/maps/search/?api=1&query=Amer+Fort+Jaipur',
+  wa: '919999999999',
+  fam: [
+    [
+      'Groom’s family',
+      'वर पक्ष',
+      'Mr. and Mrs. Mahendra Jain',
+      'श्री व श्रीमती महेंद्र जैन',
+      'Parents of Rishabh',
+      'ऋषभ के माता-पिता',
+    ],
+    [
+      'Bride’s family',
+      'वधू पक्ष',
+      'Mr. and Mrs. Suresh Chopra',
+      'श्री व श्रीमती सुरेश चोपड़ा',
+      'Parents of Priyal',
+      'प्रियल के माता-पिता',
+    ],
+  ] as const,
+  events: [
+    { o: -3, t: '11:00', d: 2, en: 'Tilak and Sagai', hi: 'तिलक व सगाई', x: 'Blessings, coconut and sweets as the two families seal the alliance.' },
+    { o: -2, t: '16:00', d: 3, en: 'Mehendi', hi: 'मेहंदी', x: 'Marwari henna artists, chaat and folk songs on the lawn.' },
+    { o: -1, t: '10:00', d: 2, en: 'Pithi', hi: 'पीठी', x: 'A turmeric ritual of blessings. Please dress in yellow.' },
+    { o: -1, t: '15:00', d: 2, en: 'Mameru', hi: 'मामेरू', x: 'The maternal uncle’s gifts of sarees, jewels and love.' },
+    { o: -1, t: '18:30', d: 3, en: 'Sangeet and Ghoomar', hi: 'संगीत व घूमर', x: 'Family performances and a Ghoomar finale.' },
+    { o: 0, t: '08:30', d: 2, en: 'Baraat and Milni', hi: 'बारात व मिलनी', x: 'The groom arrives on a decorated mare, and the families meet.' },
+    { o: 0, t: '11:00', d: 2, en: 'Jaimala and Vivah', hi: 'जयमाला व विवाह', x: 'Garlands, sacred vows and the pheras at the muhurat.' },
+    { o: 0, t: '15:00', d: 1, en: 'Bidaai', hi: 'बिदाई', x: 'A loving farewell as the bride begins her new home.' },
+  ] satisfies WeddingEvent[],
+  story: [
+    [['i1', 0.14, 0.8, 3.2], 'The Roka', 'द रोका', 'Jan 2025', 'The day two families said yes, and the sweets never stopped.', IMG_ROKA_SAGAI],
+    [['i2', 0.09, 0.12, 4], 'First Hello', 'पहला नमस्ते', 'Feb 2025', 'A message that began with Jai Jinendra and ended three hours later.', IMG_FIRST_HELLO],
+    [['i1', 0.8, 0.88, 3], 'Chai-pe-Charcha', 'चाय पे चर्चा', 'Mar 2025', 'Two kulhad cups on a sunlit terrace and a conversation we did not want to end.', IMG_CHAI_CHARCHA],
+    [['i5', 0.5, 0.52, 2.2], 'Midnight Calls', 'देर रात की बातें', 'Jun 2025', 'Lanterns aglow until sunrise, and nobody noticed the hours.', IMG_NIGHT_COURTYARD],
+    [['i3', 0.5, 0.55, 3], 'Meeting the Parivaar', 'परिवार से मिलना', 'Aug 2025', 'Dadi inspected the kheer, blessed us with saffron sweets and approved us both.', IMG_PARIVAAR_KHEER],
+    [['i1', 0.5, 0.5, 2.5], 'Walk in the Pink City', 'जयपुर की सैर', 'Sep 2025', 'Unplanned strolls beneath sandstone arches filled with laughter.', IMG_COUPLE_WALK],
+    [['i4', 0.2, 0.31, 3.4], 'The Proposal', 'प्रस्ताव', 'Oct 2025', 'Marigolds, henna and the easiest yes of her life.', IMG_MEHENDI_HANDS],
+    [['i5', 0.4, 0.4, 2.4], 'Dholak & Melodies', 'ढोलक और संगीत', 'Nov 2025', 'Families rehearsing folk songs till late in the courtyard.', IMG_SANGEET_DHOLAK],
+    [['i1', 0.5, 0.05, 2.6], 'The Sagai', 'सगाई', 'Dec 2025', 'Blessings, garlands and promises under the royal mandap.', IMG_WEDDING_MANDAP],
+    [['i2', 0.9, 0.83, 3.6], 'The Countdown Begins', 'उलटी गिनती', 'Now', 'Now the only thing left is you, to bless us on our big day.', IMG_BARAAT_GHODI],
+  ] as StoryItem[],
+  cult: [
+    {
+      id: 'baraat',
+      imageUrl: IMG_BARAAT_GHODI,
+      en: 'Baraat and Ghodi',
+      hi: 'बारात व घोड़ी',
+      desc: 'The groom, in a safa and sherwani, rides a decorated mare to dhol beats while the family dances ahead.',
+    },
+    {
+      id: 'ghoomar',
+      imageUrl: IMG_GHOOMAR_DANCE,
+      round: true,
+      en: 'Ghoomar',
+      hi: 'घूमर',
+      desc: 'Women in swirling lehengas dance the graceful Ghoomar, a Rajasthani tradition for joyful occasions.',
+    },
+    {
+      id: 'mehendi',
+      imageUrl: IMG_MEHENDI_HANDS,
+      en: 'Mehendi and Bandhani',
+      hi: 'मेहंदी व बांधनी',
+      desc: 'Fine henna vines bloom on the hands while tie-dyed Bandhani fabrics fill the celebration with colour.',
+    },
+    {
+      id: 'music',
+      imageUrl: IMG_SANGEET_DHOLAK,
+      en: 'Folk Music',
+      hi: 'लोक संगीत',
+      desc: 'Kalbeliya and Manganiyar songs, dholak and shehnai set the rhythm of every Rajasthani celebration.',
+    },
+    {
+      id: 'values',
+      imageUrl: IMG_WEDDING_MANDAP,
+      en: 'Jain Values',
+      hi: 'जैन मूल्य',
+      desc: 'Ahimsa, simplicity and a sattvik spirit: a wedding celebrated with compassion and no waste.',
+    },
+    {
+      id: 'thali',
+      imageUrl: IMG_ROYAL_THALI,
+      en: 'Rajasthani Thali',
+      hi: 'राजस्थानी थाली',
+      desc: 'Dal-Baati-Churma, Ker Sangri, Gatte ki Sabzi and Ghevar, all prepared without onion or garlic.',
+    },
+  ] as CultItem[],
+  gallery: [
+    {
+      id: 'eng-1',
+      imageUrl: IMG_ROKA_SAGAI,
+      en: 'The Ring Exchange',
+      hi: 'सगाई की रस्म',
+      date: 'Dec 2025 · Jaipur',
+      captionEn: 'Beneath scalloped sandstone arches and marigold garlands, two hands promised forever.',
+      captionHi: 'तराशे हुए झरोखों और गेंदे की मालाओं के बीच सगाई का पावन क्षण।',
+    },
+    {
+      id: 'eng-2',
+      imageUrl: IMG_MEHENDI_HANDS,
+      en: 'Marwari Henna & Bandhani',
+      hi: 'मारवाड़ी मेहंदी व बांधनी',
+      date: 'Dec 2025 · Haveli Lawn',
+      captionEn: 'Intricate henna vines, marigold blooms and heirloom pink Bandhani silk.',
+      captionHi: 'महीन मेहंदी, ताजे गेंदे के फूल और गुलाबी बांधनी रेशम।',
+    },
+    {
+      id: 'eng-3',
+      imageUrl: IMG_GHOOMAR_DANCE,
+      en: 'Sangeet & Ghoomar Night',
+      hi: 'संगीत व घूमर संध्या',
+      date: 'Dec 2025 · Courtyard',
+      captionEn: 'Brass lanterns glowed as swirling Bandhani lehengas lit up the evening.',
+      captionHi: 'पीतल के दीयों की रोशनी में गूंजता घूमर नृत्य।',
+    },
+    {
+      id: 'eng-4',
+      imageUrl: IMG_WEDDING_MANDAP,
+      en: 'Blessings Under the Mandap',
+      hi: 'मंडप की पावन छटा',
+      date: 'Jan 2026 · Courtyard',
+      captionEn: 'Lotus and jasmine garlands framing the sacred pavilion at twilight.',
+      captionHi: 'कमल और चमेली की मालाओं से सजा पावन मंडप।',
+    },
+    {
+      id: 'eng-5',
+      imageUrl: IMG_BARAAT_GHODI,
+      en: 'Procession at the Palace Gate',
+      hi: 'शाही बारात स्वागत',
+      date: 'Jan 2026 · Amer Road',
+      captionEn: 'Rose petals, dhol beats and saffron safas welcoming the parivaar.',
+      captionHi: 'गुलाब की पंखुड़ियों और ढोल की थाप पर परिवार का स्वागत।',
+    },
+    {
+      id: 'eng-6',
+      imageUrl: IMG_ROYAL_THALI,
+      en: 'Rajasthani Sattvik Feast',
+      hi: 'राजस्थानी सात्विक भोज',
+      date: 'Feb 2026 · Jaipur',
+      captionEn: 'Dal-Baati-Churma and kesar Ghevar served on hammered brass platters.',
+      captionHi: 'दाल-बाटी-चूरमा और केसर घेवर का शाही सात्विक थाल।',
+    },
+  ] satisfies GalleryPhoto[] as GalleryPhoto[],
+  wishes: [
+    ['Dadi', 'May your life be filled with Jai Jinendra and joy.'],
+    ['Meera Bua', 'Two hearts, one beautiful parivaar.'],
+    ['Rohan', 'Can’t wait to dance Ghoomar at your sangeet.'],
+    ['Neha', 'Wishing you a lifetime of chai-pe-charcha.'],
+    ['Kaka ji', 'Khamma Ghani to the happy couple.'],
+    ['Anita Mausi', 'May every day feel like your wedding day.'],
+  ] satisfies WishItem[],
+};
+
+export const TRANSLATIONS = {
+  en: {
+    inv: 'Open with sound',
+    scrollPrompt: 'Scroll down to open',
+    forFamily: 'For the Sharma Family',
+    k0: 'With the blessings of Param Pujya Gurudev',
+    pk: 'Jaipur · The Pink City',
+    ph: 'Padharo Mhare Des',
+    pp: 'Come celebrate with us in Jaipur, where every jharokha frames a story and every guest is welcomed like family.',
+    ck: 'Counting down to the muhurat',
+    days: 'days',
+    hr: 'hours',
+    mn: 'minutes',
+    sc: 'seconds',
+    cal: 'Add to calendar',
+    wa: 'Share on WhatsApp',
+    sk: 'Our Story',
+    sh: 'Ten chapters, one journey',
+    sp: 'Swipe or drag the cards to walk through the moments that brought us here.',
+    swipeHint: 'Swipe card or use arrows',
+    ek: 'The Celebrations',
+    eh: 'From tilak to bidaai',
+    ep: 'Eight joyful functions across four days. Meals follow Jain Chauvihar norms: pure vegetarian, no onion, no garlic.',
+    ak: 'The Wedding Day',
+    ck2: 'Rang Rajasthan',
+    ch2: 'A Rajasthani Jain wedding, the way it unfolds',
+    cp2: 'The sounds, colours and values that shape our celebration.',
+    cultHint: 'Move cursor left to right or scroll to explore traditions',
+    vk: 'Venue',
+    vh: 'Where we gather',
+    stay: 'Stay',
+    stayt: 'Rooms are held at partner hotels near the venue.',
+    park: 'Parking',
+    parkt: 'Free valet at the palace gate.',
+    trav: 'Travel',
+    travt: 'Jaipur Junction is 12 km away; cabs are arranged.',
+    att: 'Attire',
+    attt: 'Bright Rajasthani colours: bandhani, leheriya, safa.',
+    map: 'Open in Maps',
+    gk: 'Engagement Gallery',
+    gh: 'Moments from our Sagai',
+    gp: 'Tap the page or use the arrows to flip through our Sagai keepsake album.',
+    flipHint: 'Tap page to turn · Swipe or use arrows',
+    bk: 'Blessings Wall',
+    bh: 'Leave a blessing for the couple',
+    nm: 'Your name',
+    ms: 'Your blessing',
+    lb: 'Add blessing',
+    blSentTitle: 'Blessing Added to the Wall',
+    blSentNote: 'Your animated card is now glowing in the blessings gallery below.',
+    blAnother: 'Send another blessing',
+    blRajGreeting: 'Khamma Ghani · Rajasthani Namaste',
+    blTapHoverHint: 'Tap a blessing to focus · Tap again to resume',
+    blFolding: 'Folding your blessing note...',
+    blSealed: 'Sealed in letter box & flying to the wishes...',
+    rk: 'RSVP',
+    rh: 'Will you join us?',
+    at: 'Will you attend?',
+    y1: 'Joyfully yes',
+    y2: 'Sadly no',
+    gs: 'Guests',
+    nxt: 'Continue',
+    bkb: 'Back',
+    sd: 'Send my reply',
+    ev: 'Functions you will attend',
+    fd: 'Food preference',
+    rm: 'A message for the couple',
+    zk: 'With love and blessings',
+    zp: 'Your presence is the greatest gift.',
+    tp: 'Back to the beginning',
+    mil: 'Together with their families',
+    thankBody: 'We are delighted that you will join us in Jaipur to bless Rishabh & Priyal.',
+    thankClose: 'Close',
+  },
+  hi: {
+    inv: 'संगीत सहित खोलें',
+    scrollPrompt: 'खोलने के लिए नीचे स्क्रोल करें',
+    forFamily: 'शर्मा परिवार के लिए',
+    k0: 'परम पूज्य गुरुदेव के आशीर्वाद से',
+    pk: 'जयपुर · गुलाबी नगरी',
+    ph: 'पधारो म्हारे देस',
+    pp: 'जयपुर में हमारे साथ उत्सव मनाइए, जहाँ हर झरोखा एक कहानी कहता है और हर अतिथि परिवार जैसा है।',
+    ck: 'मुहूर्त की उलटी गिनती',
+    days: 'दिन',
+    hr: 'घंटे',
+    mn: 'मिनट',
+    sc: 'सेकंड',
+    cal: 'कैलेंडर में जोड़ें',
+    wa: 'व्हाट्सऐप पर भेजें',
+    sk: 'हमारी कहानी',
+    sh: 'दस अध्याय, एक यात्रा',
+    sp: 'हमें यहाँ तक लाने वाले पलों को देखने के लिए कार्ड स्वाइप करें।',
+    swipeHint: 'कार्ड स्वाइप करें या तीर दबाएँ',
+    ek: 'उत्सव',
+    eh: 'तिलक से बिदाई तक',
+    ep: 'चार दिनों में आठ आनंदमय कार्यक्रम। भोजन जैन चौविहार मर्यादा अनुसार: शुद्ध शाकाहारी, बिना प्याज-लहसुन।',
+    ak: 'विवाह का दिन',
+    ck2: 'रंग राजस्थान',
+    ch2: 'राजस्थानी जैन विवाह, जैसा वह सजता है',
+    cp2: 'वे स्वर, रंग और मूल्य जो हमारे उत्सव को गढ़ते हैं।',
+    cultHint: 'परंपराएँ देखने के लिए कर्सर बाएँ से दाएँ घुमाएँ',
+    vk: 'स्थान',
+    vh: 'जहाँ हम मिलेंगे',
+    stay: 'ठहराव',
+    stayt: 'स्थल के पास साझेदार होटलों में कमरे आरक्षित हैं।',
+    park: 'पार्किंग',
+    parkt: 'महल के द्वार पर निःशुल्क वैले।',
+    trav: 'यात्रा',
+    travt: 'जयपुर जंक्शन 12 किमी दूर है; कैब की व्यवस्था है।',
+    att: 'परिधान',
+    attt: 'राजस्थानी रंग: बांधनी, लहरिया, साफा।',
+    map: 'मैप में खोलें',
+    gk: 'सगाई दीर्घा',
+    gh: 'हमारी सगाई के सुनहरे पल',
+    gp: 'सगाई की यादों के पन्ने पलटने के लिए पृष्ठ पर टैप करें या तीर दबाएँ।',
+    flipHint: 'पन्ना पलटने के लिए टैप करें',
+    bk: 'आशीर्वाद दीवार',
+    bh: 'दंपति के लिए आशीर्वाद लिखें',
+    nm: 'आपका नाम',
+    ms: 'आपका आशीर्वाद',
+    lb: 'आशीर्वाद जोड़ें',
+    blSentTitle: 'आशीर्वाद दीवार पर जुड़ गया',
+    blSentNote: 'आपका सजा हुआ कार्ड नीचे आशीर्वाद दीवार पर चमक रहा है।',
+    blAnother: 'एक और आशीर्वाद लिखें',
+    blRajGreeting: 'खम्मा घणी · सादर नमस्ते',
+    blTapHoverHint: 'किसी एक आशीर्वाद पर टैप करें · फिर टैप कर पुनः चलाएँ',
+    blFolding: 'आपका आशीर्वाद पत्र मुड़ रहा है...',
+    blSealed: 'लिफ़ाफ़े में बंद होकर शुभकामनाओं की ओर उड़ रहा है...',
+    rk: 'उत्तर',
+    rh: 'क्या आप पधारेंगे?',
+    at: 'क्या आप आएँगे?',
+    y1: 'जी, अवश्य',
+    y2: 'खेद है, नहीं',
+    gs: 'अतिथि',
+    nxt: 'आगे',
+    bkb: 'पीछे',
+    sd: 'उत्तर भेजें',
+    ev: 'किन कार्यक्रमों में आएँगे',
+    fd: 'भोजन',
+    rm: 'दंपति के लिए संदेश',
+    zk: 'प्रेम और आशीर्वाद सहित',
+    zp: 'आपकी उपस्थिति ही सबसे बड़ा उपहार है।',
+    tp: 'आरंभ पर लौटें',
+    mil: 'अपने परिवारों के साथ',
+    thankBody: 'जयपुर में ऋषभ और प्रियल को आशीर्वाद देने के लिए आपकी स्वीकृति से हमें अत्यंत प्रसन्नता हुई।',
+    thankClose: 'बंद करें',
+  },
+} as const;
+
+const ASP: Record<'i1' | 'i2' | 'i3' | 'i4' | 'i5', number> = {
+  i1: 0.5632,
+  i2: 0.5625,
+  i3: 1,
+  i4: 0.5625,
+  i5: 0.647,
+};
+
+export function cropStyle(c: CropSpec, ba: number): CSSProperties {
+  const [img, fx, fy, s] = c;
+  const a = ASP[img];
+  const wx = ba / (s * a);
+  const wy = 1 / s;
+  const p = (f: number, w: number) => (w >= 1 ? 50 : Math.max(0, Math.min(1, (f - w / 2) / (1 - w))) * 100);
+  return {
+    backgroundImage: `var(--${img})`,
+    backgroundSize: `auto ${s * 100}%`,
+    backgroundPosition: `${p(fx, wx)}% ${p(fy, wy)}%`,
+  };
+}
+
+export function ymdOffset(offsetDays: number): string {
+  const d = new Date(`${WEDDING_CONFIG.date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + offsetDays);
+  return d.toISOString().slice(0, 10);
+}
+
+export function formatTime12(hhmm: string): string {
+  const [hRaw, m] = hhmm.split(':');
+  const h = Number(hRaw);
+  const period = h >= 12 ? 'PM' : 'AM';
+  return `${h % 12 || 12}:${m} ${period}`;
+}
+
+export function gcalLink(title: string, offsetDays: number, startTime: string, durationHours: number): string {
+  const start = new Date(`${ymdOffset(offsetDays)}T${startTime}:00Z`);
+  const end = new Date(start.getTime() + durationHours * 36e5);
+  const fmt = (x: Date) => x.toISOString().replace(/[-:]/g, '').slice(0, 15);
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${fmt(start)}/${fmt(end)}&ctz=Asia/Kolkata&location=${encodeURIComponent(WEDDING_CONFIG.venue)}`;
+}
