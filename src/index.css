@@ -98,7 +98,266 @@ a {
 .pg.hero,
 .pg.evp,
 .pg.cul {
-  overflow: visible;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+/* Distinct Sharp Page-to-Page Animations Across All Pages (Zero Screen Blur) */
+.pg.fam .folio {
+  opacity: 0.15;
+  transform: scale(0.84);
+  transition:
+    transform 1s var(--ease),
+    opacity 0.85s var(--ease);
+  will-change: transform, opacity;
+}
+
+.pg.fam.on .folio {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Page 3 · Split-in-Half Courtyard Doors + Opposite Slide */
+.split-door-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  pointer-events: none;
+}
+
+.split-door-overlay span {
+  flex: 1;
+  background: linear-gradient(180deg, #efe4da 0%, #f5ece4 50%, #efe3d8 100%);
+  transition: transform 1.05s cubic-bezier(0.77, 0, 0.175, 1);
+  will-change: transform;
+}
+
+.split-door-overlay .split-left {
+  border-right: 1px solid rgba(184, 144, 42, 0.6);
+  transform: translate3d(0, 0, 0);
+}
+
+.split-door-overlay .split-right {
+  border-left: 1px solid rgba(184, 144, 42, 0.6);
+  transform: translate3d(0, 0, 0);
+}
+
+.pg.pc.on .split-door-overlay .split-left {
+  transform: translate3d(-102%, 0, 0);
+}
+
+.pg.pc.on .split-door-overlay .split-right {
+  transform: translate3d(102%, 0, 0);
+}
+
+.pg.pc .hm {
+  transition:
+    translate 1.05s var(--ease) 0.12s,
+    scale 1.05s var(--ease) 0.12s,
+    opacity 0.9s var(--ease) 0.12s;
+  will-change: translate, opacity;
+}
+
+.pg.pc:not(.on) .hm {
+  translate: -80px 0;
+  scale: 0.92;
+  opacity: 0;
+}
+
+.pg.pc .pct {
+  transition:
+    transform 1.05s var(--ease) 0.18s,
+    opacity 0.9s var(--ease) 0.18s;
+  will-change: transform, opacity;
+}
+
+.pg.pc:not(.on) .pct {
+  transform: translate3d(80px, 0, 0) scale(0.94);
+  opacity: 0;
+}
+
+/* Page 4 · Comes Out Smoothly From Upside (Top Curtain Drop) */
+.pg.wa .folio {
+  transition:
+    transform 1.08s var(--ease),
+    opacity 0.9s var(--ease);
+  will-change: transform, opacity;
+}
+
+.pg.wa:not(.on) .folio {
+  transform: translate3d(0, -108px, 0) scale(0.96);
+  opacity: 0;
+}
+
+/* Page 5 · Diagonal Corner Convergence (Top-Left + Bottom-Right) */
+.pg.sty .si,
+.pg.sty .deck-wrap {
+  transition:
+    transform 1.08s var(--ease),
+    opacity 0.9s var(--ease);
+  will-change: transform, opacity;
+}
+
+.pg.sty:not(.on) .si {
+  transform: translate3d(-64px, -44px, 0);
+  opacity: 0;
+}
+
+.pg.sty:not(.on) .deck-wrap {
+  transform: translate3d(64px, 44px, 0) scale(0.9);
+  opacity: 0;
+}
+
+/* Page 6 · Closed Vertical Center Shutter -> Part Open */
+.pg.evp .ei,
+.pg.evp .events-list {
+  transition:
+    transform 1.05s var(--ease),
+    clip-path 1.1s cubic-bezier(0.77, 0, 0.175, 1),
+    opacity 0.85s var(--ease);
+  will-change: transform, clip-path, opacity;
+}
+
+.pg.evp .ei {
+  clip-path: inset(0 0 0 0);
+}
+
+.pg.evp:not(.on) .ei {
+  clip-path: inset(50% 0 50% 0);
+  transform: scale(0.92);
+  opacity: 0;
+}
+
+.pg.evp:not(.on) .events-list {
+  transform: translate3d(0, 68px, 0);
+  opacity: 0;
+}
+
+/* Page 7 · Upside Header Drop + Mandala Circular Iris Open */
+.pg.cul .cul-header {
+  transition:
+    transform 1s var(--ease),
+    opacity 0.85s var(--ease);
+  will-change: transform, opacity;
+}
+
+.pg.cul:not(.on) .cul-header {
+  transform: translate3d(0, -68px, 0);
+  opacity: 0;
+}
+
+.pg.cul .cul-track {
+  clip-path: circle(135% at 50% 50%);
+  transition:
+    clip-path 1.2s var(--ease),
+    opacity 0.85s ease;
+}
+
+.pg.cul:not(.on) .cul-track {
+  clip-path: circle(14% at 50% 50%);
+  opacity: 0.2;
+}
+
+/* Page 8 · Opposite Left & Right Wings Sliding Together */
+.pg.ven .vm,
+.pg.ven .vi {
+  transition:
+    transform 1.08s var(--ease),
+    opacity 0.9s var(--ease);
+  will-change: transform, opacity;
+}
+
+.pg.ven:not(.on) .vm {
+  transform: translate3d(-96px, 0, 0) rotate(-3deg);
+  opacity: 0;
+}
+
+.pg.ven:not(.on) .vi {
+  transform: translate3d(96px, 0, 0) rotate(3deg);
+  opacity: 0;
+}
+
+/* Page 9 · 3D Book Cover Closed -> Hinged Upright */
+.pg.gal .gal-head,
+.pg.gal .book-wrap {
+  transition:
+    transform 1.12s var(--ease),
+    opacity 0.9s var(--ease);
+  will-change: transform, opacity;
+}
+
+.pg.gal:not(.on) .gal-head {
+  transform: translate3d(0, -52px, 0);
+  opacity: 0;
+}
+
+.pg.gal:not(.on) .book-wrap {
+  transform: perspective(1400px) rotateX(32deg) scale(0.84);
+  opacity: 0;
+}
+
+/* Page 10 · Upside Composer Drop + Left-to-Right Scroll Wipe + Footer Rise */
+.pg.bl .bt,
+.pg.bl .bl-marquee-wrap,
+.pg.bl .bl-footer-art {
+  transition:
+    transform 1.05s var(--ease),
+    clip-path 1.1s var(--ease),
+    opacity 0.9s var(--ease);
+  will-change: transform, clip-path, opacity;
+}
+
+.pg.bl:not(.on) .bt {
+  transform: translate3d(0, -76px, 0);
+  opacity: 0;
+}
+
+.pg.bl .bl-marquee-wrap {
+  clip-path: inset(0 0 0 0);
+}
+
+.pg.bl:not(.on) .bl-marquee-wrap {
+  clip-path: inset(0 100% 0 0);
+  transform: translate3d(-44px, 0, 0);
+  opacity: 0;
+}
+
+.pg.bl:not(.on) .bl-footer-art {
+  transform: translate3d(0, 72px, 0) scale(0.9);
+  opacity: 0;
+}
+
+/* Page 11 · Center Door Closed -> Splits & Unfolds RSVP */
+.pg.rs .rf {
+  clip-path: inset(0 0 0 0);
+  transition:
+    clip-path 1.1s cubic-bezier(0.77, 0, 0.175, 1),
+    transform 1.05s var(--ease),
+    opacity 0.85s var(--ease);
+  will-change: clip-path, transform, opacity;
+}
+
+.pg.rs:not(.on) .rf {
+  clip-path: inset(0 50% 0 50%);
+  transform: scale(0.94);
+  opacity: 0;
+}
+
+/* Page 12 · Vertical Curtain Parting Into Final Dhanyavaad */
+.pg.end .ez {
+  clip-path: inset(0 0 0 0);
+  transition:
+    clip-path 1.15s cubic-bezier(0.77, 0, 0.175, 1),
+    scale 1.15s var(--ease),
+    opacity 0.9s var(--ease);
+  will-change: clip-path, scale, opacity;
+}
+
+.pg.end:not(.on) .ez {
+  clip-path: inset(48% 0 48% 0);
+  scale: 0.88;
+  opacity: 0;
 }
 
 /* Header (top) & Footer (bottom) edge dissolves bridging every consecutive page */
@@ -311,19 +570,16 @@ a {
 
 .rv {
   opacity: 0;
-  transform: translate3d(0, 24px, 0) scale(0.985);
-  filter: blur(4px);
+  transform: translate3d(0, 22px, 0) scale(0.985);
   transition:
-    opacity 1s var(--ease),
-    transform 1.15s var(--ease),
-    filter 0.95s var(--ease);
-  transition-delay: calc(var(--d, 0) * 0.1s + 0.08s);
+    opacity 0.9s var(--ease),
+    transform 1.05s var(--ease);
+  transition-delay: calc(var(--d, 0) * 0.1s + 0.06s);
 }
 
 .rv.on {
   opacity: 1;
   transform: none;
-  filter: none;
 }
 
 .btn {
@@ -581,20 +837,18 @@ a {
 
 .a {
   opacity: 0;
-  transform: translateY(calc(var(--c) * 3));
-  filter: blur(8px);
+  transform: translateY(calc(var(--c) * 2.5));
 }
 
 .opened .a {
-  animation: ain 1.15s var(--ease) forwards;
-  animation-delay: calc(0.08s + var(--d) * 0.1s);
+  animation: ain 1s var(--ease) forwards;
+  animation-delay: calc(0.08s + var(--d) * 0.09s);
 }
 
 @keyframes ain {
   to {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 
@@ -2425,12 +2679,126 @@ textarea {
   background: var(--plum);
 }
 
+@keyframes cardUnfold {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .ok {
   display: grid;
-  gap: calc(var(--c) * 2.6);
+  gap: calc(var(--c) * 2.4);
   text-align: center;
   justify-items: center;
   animation: cardUnfold 0.7s var(--ease) both;
+}
+
+.rsvp-char-btn {
+  position: relative;
+  background: transparent;
+  border: 0;
+  padding: 4px 10px 8px;
+  cursor: pointer;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  transition: transform 0.35s var(--ease);
+}
+
+.rsvp-char-btn:hover {
+  transform: scale(1.06) translateY(-3px);
+}
+
+.rsvp-char-btn:active {
+  transform: scale(0.95);
+}
+
+.rsvp-char-btn.khamma-ring img {
+  animation: khammaBow 0.95s var(--ease) !important;
+}
+
+@keyframes khammaBow {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  30% {
+    transform: scale(1.1) translateY(-6px) rotate(-3deg);
+  }
+  65% {
+    transform: scale(1.06) translateY(2px) rotate(2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.khamma-badge {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  translate: -50% 0;
+  font: 600 15px / 1 var(--dv);
+  color: var(--plum);
+  background: rgba(255, 250, 240, 0.94);
+  border: 1px solid rgba(184, 144, 42, 0.7);
+  border-radius: 999px;
+  padding: 5px 14px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 8px 20px rgba(90, 31, 53, 0.22);
+  animation: khammaFloatUp 1.5s var(--ease) forwards;
+  z-index: 4;
+}
+
+.thank-popup .khamma-badge {
+  color: #2a160d;
+  background: linear-gradient(135deg, #f5dca0, #e6c76f);
+}
+
+@keyframes khammaFloatUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1.05);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.95);
+  }
+}
+
+.rsvp-char-hint {
+  font: 500 10px / 1.2 var(--ui);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--terra);
+}
+
+.thank-popup .rsvp-char-hint {
+  color: #e6c76f;
+}
+
+.rsvp-host-img {
+  width: clamp(82px, min(22vw, 13svh), 116px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+  background: transparent;
+  filter: drop-shadow(0 10px 20px rgba(42, 22, 13, 0.2));
+  animation: figFloat 4.8s ease-in-out infinite alternate;
 }
 
 /* Transparent Rajasthani Namaste figure with NO background box */
@@ -2629,15 +2997,39 @@ canvas#fx {
     transition-duration: 0.01s !important;
     transition-delay: 0s !important;
   }
+  .split-door-overlay {
+    display: none;
+  }
   .rv,
   .a,
   .gm span,
   .hm span,
   .gt > *,
   .gf,
-  .gate-img-btn {
+  .gate-img-btn,
+  .pg .folio,
+  .pg .pg-stage,
+  .pg .hm,
+  .pg .pct,
+  .pg .si,
+  .pg .deck-wrap,
+  .pg .ei,
+  .pg .events-list,
+  .pg .cul-header,
+  .pg .cul-track,
+  .pg .vm,
+  .pg .vi,
+  .pg .gal-head,
+  .pg .book-wrap,
+  .pg .bt,
+  .pg .bl-marquee-wrap,
+  .pg .bl-footer-art,
+  .pg .rf,
+  .pg .ez {
     opacity: 1;
     transform: none;
+    translate: none;
+    scale: 1;
     filter: none;
     clip-path: none;
   }

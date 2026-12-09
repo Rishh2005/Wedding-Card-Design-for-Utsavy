@@ -1,6 +1,6 @@
 {
-  "name": "Rishabh weds Priyal",
-  "description": "Vertical-scroll Rajasthani Jain wedding invitation for Rishabh and Priyal in Jaipur with bilingual support, countdown, story, celebrations timeline, venue map, blessings wall, and RSVP.",
+  "name": "Rishabh weds Akshita",
+  "description": "Vertical-scroll Rajasthani Jain wedding invitation for Rishabh and Akshita in Jaipur with bilingual support, countdown, story, celebrations timeline, venue map, blessings wall, and RSVP.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

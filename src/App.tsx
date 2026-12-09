@@ -108,12 +108,14 @@ export default function App() {
   const [rsvpFood, setRsvpFood] = useState('Jain / Sattvik (no onion, no garlic)');
   const [rsvpMessage, setRsvpMessage] = useState('');
   const [showThankPopup, setShowThankPopup] = useState(false);
+  const [khammaBurst, setKhammaBurst] = useState(false);
 
   // Refs
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const motesRunningRef = useRef(false);
   const rsvpNameInputRef = useRef<HTMLInputElement | null>(null);
+  const khammaTimerRef = useRef<number | null>(null);
 
   const reduceMotion =
     typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -184,6 +186,76 @@ export default function App() {
       l.stop(a.currentTime + 3.4);
     } catch {
       // Ignore audio errors
+    }
+  };
+
+  // Authentic Rajasthani "Khamma Ghani" spoken + Raga Maand folk welcome sound
+  const playKhammaGhani = () => {
+    setKhammaBurst(false);
+    window.requestAnimationFrame(() => setKhammaBurst(true));
+    if (khammaTimerRef.current !== null) window.clearTimeout(khammaTimerRef.current);
+    khammaTimerRef.current = window.setTimeout(() => {
+      setKhammaBurst(false);
+      khammaTimerRef.current = null;
+    }, 1600);
+
+    try {
+      const a = getAudioCtx();
+      if (a.state === 'suspended') {
+        void a.resume();
+      }
+      const now = a.currentTime;
+      [196, 293.66].forEach((freq) => {
+        const osc = a.createOscillator();
+        const gain = a.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.035, now + 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.9);
+        osc.connect(gain).connect(a.destination);
+        osc.start(now);
+        osc.stop(now + 2.0);
+      });
+      const phrase = [
+        { f: 392.0, t: 0.0, d: 0.42 },
+        { f: 440.0, t: 0.14, d: 0.42 },
+        { f: 493.88, t: 0.28, d: 0.5 },
+        { f: 587.33, t: 0.46, d: 0.7 },
+        { f: 659.25, t: 0.68, d: 0.55 },
+        { f: 783.99, t: 0.88, d: 1.1 },
+      ];
+      phrase.forEach(({ f, t: offset, d }) => {
+        const osc = a.createOscillator();
+        const gain = a.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now + offset);
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.11, now + offset + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + d);
+        osc.connect(gain).connect(a.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + d + 0.05);
+      });
+    } catch {
+      // Ignore audio autoplay errors
+    }
+
+    try {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const voices = window.speechSynthesis.getVoices();
+        const hiVoice = voices.find((v) => v.lang.toLowerCase().startsWith('hi'));
+        const utter = new SpeechSynthesisUtterance(hiVoice ? 'खम्मा घणी' : 'Khamma Ghani');
+        utter.lang = hiVoice ? hiVoice.lang : 'hi-IN';
+        if (hiVoice) utter.voice = hiVoice;
+        utter.rate = 0.86;
+        utter.pitch = 0.96;
+        utter.volume = 1;
+        window.speechSynthesis.speak(utter);
+      }
+    } catch {
+      // Ignore speech synthesis errors
     }
   };
 
@@ -292,6 +364,7 @@ export default function App() {
     return () => {
       cancelSlowOpen();
       wishTimersRef.current.forEach((id) => window.clearTimeout(id));
+      if (khammaTimerRef.current !== null) window.clearTimeout(khammaTimerRef.current);
       mq.removeEventListener('change', onMq);
       window.removeEventListener('wheel', onManualCancel);
       window.removeEventListener('touchstart', onManualCancel);
@@ -383,7 +456,7 @@ export default function App() {
     return () => window.cancelAnimationFrame(raf);
   }, [reduceMotion]);
 
-  // Vertical Scroll Observer, Gate Progress, Parallax & Page 8 Move-Down -> L-to-R Progress
+  // Vertical Scroll Observer, Page-to-Page Transitions, Gate Progress & Horizontal Panorama
   useEffect(() => {
     const io = new IntersectionObserver(
       (entries) => {
@@ -396,8 +469,17 @@ export default function App() {
       { threshold: 0.08, rootMargin: '0px 0px -3% 0px' }
     );
 
-    const targets = document.querySelectorAll('.rv, .pg, .ec, .fr, .cu');
-    targets.forEach((el) => io.observe(el));
+    const pageIo = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          entry.target.classList.toggle('on', entry.isIntersecting);
+        }
+      },
+      { threshold: 0.01, rootMargin: '80px 0px -3% 0px' }
+    );
+
+    document.querySelectorAll('.rv, .ec, .fr, .cu').forEach((el) => io.observe(el));
+    document.querySelectorAll('.pg').forEach((el) => pageIo.observe(el));
 
     let rafId = 0;
     const updateScroll = () => {
@@ -443,6 +525,7 @@ export default function App() {
 
     return () => {
       io.disconnect();
+      pageIo.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
@@ -776,6 +859,10 @@ export default function App() {
 
           {/* 03 · The Pink City */}
           <section className="pg pc" data-t="The Pink City">
+            <div className="split-door-overlay" aria-hidden="true">
+              <span className="split-left" />
+              <span className="split-right" />
+            </div>
             <div className="pc-inner">
               <div className="hm" data-par="-.04" role="img" aria-label="Hawa Mahal, Jaipur">
                 {SLICE_INDICES.map((n) => (
@@ -1384,6 +1471,22 @@ export default function App() {
                 <div className="bgl" />
                 <div className="gar" data-par=".02" />
                 <div className="rf">
+                  {!savedRsvp && (
+                    <button
+                      type="button"
+                      className={`rsvp-char-btn${khammaBurst ? ' khamma-ring' : ''}`}
+                      aria-label={t('khammaTapHint')}
+                      onClick={playKhammaGhani}
+                    >
+                      {khammaBurst && <span className="khamma-badge">॥ खम्मा घणी ॥</span>}
+                      <img
+                        className="rsvp-host-img"
+                        src="/assets/aistudio/image_15f89206.png"
+                        alt="Warm Rajasthani Namaste"
+                      />
+                      <span className="rsvp-char-hint">{t('khammaTapHint')}</span>
+                    </button>
+                  )}
                   <div className="k rv">{t('rk')}</div>
                   <h2 className="hh rv" style={cssVarDelay(1)}>
                     {t('rh')}
@@ -1392,11 +1495,20 @@ export default function App() {
                   {savedRsvp ? (
                     <div className="ok">
                       {savedRsvp.at.startsWith('Joy') ? (
-                        <img
-                          className="rsvp-thank-img"
-                          src="/assets/aistudio/image_15f89206.png"
-                          alt="Warm Rajasthani Namaste"
-                        />
+                        <button
+                          type="button"
+                          className={`rsvp-char-btn${khammaBurst ? ' khamma-ring' : ''}`}
+                          aria-label={t('khammaTapHint')}
+                          onClick={playKhammaGhani}
+                        >
+                          {khammaBurst && <span className="khamma-badge">॥ खम्मा घणी ॥</span>}
+                          <img
+                            className="rsvp-thank-img"
+                            src="/assets/aistudio/image_15f89206.png"
+                            alt="Warm Rajasthani Namaste"
+                          />
+                          <span className="rsvp-char-hint">{t('khammaTapHint')}</span>
+                        </button>
                       ) : (
                         <h2 className="hh">
                           {lang === 'hi' ? 'आपकी कमी खलेगी' : 'We will miss you'}
@@ -1605,11 +1717,20 @@ export default function App() {
               ×
             </button>
             <div className="dv">॥ जय जिनेन्द्र ॥</div>
-            <img
-              className="thank-popup-img"
-              src="/assets/aistudio/image_15f89206.png"
-              alt="Warm Rajasthani Namaste"
-            />
+            <button
+              type="button"
+              className={`rsvp-char-btn${khammaBurst ? ' khamma-ring' : ''}`}
+              aria-label={t('khammaTapHint')}
+              onClick={playKhammaGhani}
+            >
+              {khammaBurst && <span className="khamma-badge">॥ खम्मा घणी ॥</span>}
+              <img
+                className="thank-popup-img"
+                src="/assets/aistudio/image_15f89206.png"
+                alt="Warm Rajasthani Namaste"
+              />
+              <span className="rsvp-char-hint">{t('khammaTapHint')}</span>
+            </button>
             <h3 id="thank-popup-title" className="hh">
               {savedRsvp?.n || rsvpName.trim()}
             </h3>

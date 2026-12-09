@@ -54,7 +54,7 @@ export const IMG_NIGHT_COURTYARD = '/src/assets/images/story_night_courtyard_179
 
 export const WEDDING_CONFIG = {
   groom: { en: 'Rishabh', hi: 'ऋषभ' },
-  bride: { en: 'Priyal', hi: 'प्रियल' },
+  bride: { en: 'Akshita', hi: 'अक्षिता' },
   date: '2027-02-21',
   time: '11:00',
   invited: '2026-12-01',
@@ -76,8 +76,8 @@ export const WEDDING_CONFIG = {
       'वधू पक्ष',
       'Mr. and Mrs. Suresh Chopra',
       'श्री व श्रीमती सुरेश चोपड़ा',
-      'Parents of Priyal',
-      'प्रियल के माता-पिता',
+      'Parents of Akshita',
+      'अक्षिता के माता-पिता',
     ],
   ] as const,
   events: [
@@ -284,8 +284,9 @@ export const TRANSLATIONS = {
     zp: 'Your presence is the greatest gift.',
     tp: 'Back to the beginning',
     mil: 'Together with their families',
-    thankBody: 'We are delighted that you will join us in Jaipur to bless Rishabh & Priyal.',
+    thankBody: 'We are delighted that you will join us in Jaipur to bless Rishabh & Akshita.',
     thankClose: 'Close',
+    khammaTapHint: 'Tap for Khamma Ghani',
   },
   hi: {
     inv: 'संगीत सहित खोलें',
@@ -357,8 +358,9 @@ export const TRANSLATIONS = {
     zp: 'आपकी उपस्थिति ही सबसे बड़ा उपहार है।',
     tp: 'आरंभ पर लौटें',
     mil: 'अपने परिवारों के साथ',
-    thankBody: 'जयपुर में ऋषभ और प्रियल को आशीर्वाद देने के लिए आपकी स्वीकृति से हमें अत्यंत प्रसन्नता हुई।',
+    thankBody: 'जयपुर में ऋषभ और अक्षिता को आशीर्वाद देने के लिए आपकी स्वीकृति से हमें अत्यंत प्रसन्नता हुई।',
     thankClose: 'बंद करें',
+    khammaTapHint: 'खम्मा घणी सुनने के लिए टैप करें',
   },
 } as const;
 
