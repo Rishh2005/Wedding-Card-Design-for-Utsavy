@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from 'react';
+import { Fragment, memo, useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent } from 'react';
 import {
   TRANSLATIONS,
   WEDDING_CONFIG,
@@ -19,13 +19,52 @@ interface RsvpRecord {
   m: string;
 }
 
+type WordAnimVariant =
+  | 'curtain-up'
+  | 'gold-sweep'
+  | 'drop-cascade'
+  | 'split-wing'
+  | 'unfold-3d'
+  | 'petal-float'
+  | 'letter-track';
+
+type VenuePart = 'map' | 'gather' | 'stay' | 'park' | 'trav' | 'att';
+type MotifSoundId = 'jharokha' | 'floral' | 'camel' | 'mandala' | 'dhol' | 'palace' | 'hands' | 'mojari';
+
 const SLICE_INDICES = Array.from({ length: 10 }, (_, i) => i);
 
+const STORY_TITLE_VARIANTS: WordAnimVariant[] = ['gold-sweep', 'unfold-3d', 'split-wing', 'drop-cascade'];
+const STORY_BODY_VARIANTS: WordAnimVariant[] = ['curtain-up', 'petal-float', 'letter-track', 'petal-float'];
+
+const MID_DATE_MOTIFS: Record<
+  number,
+  { id: MotifSoundId; img: string; labelEn: string; labelHi: string }
+> = {
+  0: { id: 'jharokha', img: '/assets/aistudio/image_67db5b89.png', labelEn: 'Jharokha window chimes', labelHi: 'झरोखा घंटियाँ' },
+  1: { id: 'floral', img: '/assets/aistudio/image_5b8e82e3.png', labelEn: 'Rajasthani floral breeze chimes', labelHi: 'पुष्प गुच्छ मधुर ध्वनि' },
+  2: { id: 'camel', img: '/assets/aistudio/image_35189bfe.png', labelEn: 'Royal camel caravan bells', labelHi: 'ऊँट कारवाँ घुँघरू' },
+  3: { id: 'mandala', img: '/assets/aistudio/image_0af17952.png', labelEn: 'Lotus mandala ghungroo', labelHi: 'कमल घुँघरू' },
+  4: { id: 'dhol', img: '/assets/aistudio/image_c6ab2e2a.png', labelEn: 'Rajasthani dhol beats', labelHi: 'राजस्थानी ढोल' },
+  5: { id: 'palace', img: '/assets/aistudio/image_1b7c6c2a.png', labelEn: 'Royal mandap gate bells', labelHi: 'मंडप द्वार नाद' },
+  6: { id: 'hands', img: '/assets/aistudio/image_f883dce6.png', labelEn: 'Sacred union santoor chord', labelHi: 'पाणिग्रहण संतूर नाद' },
+  7: { id: 'mojari', img: '/assets/aistudio/image_9432f098.png', labelEn: 'Bidaai mojari footsteps', labelHi: 'बिदाई पगध्वनि' },
+};
+
 const WEDDING_DATE_UTC = new Date(`${WEDDING_CONFIG.date}T00:00:00Z`);
+const WEDDING_TARGET_MS = new Date(`${WEDDING_CONFIG.date}T${WEDDING_CONFIG.time}:00+05:30`).getTime();
 
 const WED_MONTH = WEDDING_DATE_UTC.toLocaleDateString('en-IN', { month: 'long', timeZone: 'UTC' });
 const WED_YEAR = WEDDING_DATE_UTC.getUTCFullYear();
 const WED_DAY = WEDDING_DATE_UTC.getUTCDate();
+
+function getCountdownParts() {
+  const diff = Math.max(0, WEDDING_TARGET_MS - Date.now());
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  return { d, h, m, s };
+}
 
 function cssVarDelay(d: number): CSSProperties {
   return { ['--d' as string]: d };
@@ -34,6 +73,81 @@ function cssVarDelay(d: number): CSSProperties {
 function cssVarSlice(n: number): CSSProperties {
   return { ['--n' as string]: n };
 }
+
+function AnimatedWords({
+  text,
+  variant = 'curtain-up',
+  immediate = false,
+  baseDelay = 0,
+}: {
+  text: string;
+  variant?: WordAnimVariant;
+  immediate?: boolean;
+  baseDelay?: number;
+}) {
+  const words = text.split(/\s+/).filter(Boolean);
+  return (
+    <span className={`kw kw-${variant}${immediate ? ' kw-now' : ''}`}>
+      {words.map((word, idx) => (
+        <Fragment key={`${idx}-${word}`}>
+          <span className="w-wrap">
+            <span
+              className="w"
+              style={{
+                ['--wi' as string]: idx,
+                ['--wd' as string]: `${baseDelay}s`,
+              }}
+            >
+              {word}
+            </span>
+          </span>
+          {idx < words.length - 1 ? ' ' : null}
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+const WeddingCountdown = memo(function WeddingCountdown({
+  ariaLabel,
+  daysLabel,
+  hoursLabel,
+  minutesLabel,
+  secondsLabel,
+}: {
+  ariaLabel: string;
+  daysLabel: string;
+  hoursLabel: string;
+  minutesLabel: string;
+  secondsLabel: string;
+}) {
+  const [countdown, setCountdown] = useState(getCountdownParts);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setCountdown(getCountdownParts());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const units = [
+    { val: String(countdown.d).padStart(2, '0'), lbl: daysLabel },
+    { val: String(countdown.h).padStart(2, '0'), lbl: hoursLabel },
+    { val: String(countdown.m).padStart(2, '0'), lbl: minutesLabel },
+    { val: String(countdown.s).padStart(2, '0'), lbl: secondsLabel },
+  ];
+
+  return (
+    <div className="wa-countdown rv" style={cssVarDelay(2)} aria-label={ariaLabel}>
+      {units.map((unit) => (
+        <div key={unit.lbl} className="wa-cd-cell">
+          <strong>{unit.val}</strong>
+          <span>{unit.lbl}</span>
+        </div>
+      ))}
+    </div>
+  );
+});
 
 export default function App() {
   const [lang, setLang] = useState<Lang>('en');
@@ -51,13 +165,20 @@ export default function App() {
   const heroOpenedRef = useRef(false);
   const gateAutoScrollRef = useRef<number | null>(null);
 
-  // Page 5: Interactive Story Card Swipe Deck
+  // Page 5: Interactive Story Card Swipe & Tap Deck
   const [storyIdx, setStoryIdx] = useState(0);
   const [dragX, setDragX] = useState(0);
   const [isDraggingCard, setIsDraggingCard] = useState(false);
   const [flyingDir, setFlyingDir] = useState<'left' | 'right' | null>(null);
-  const cardDragStartRef = useRef<{ x: number; pointerId: number } | null>(null);
+  const [storyTapSide, setStoryTapSide] = useState<'left' | 'right' | null>(null);
+  const deckStageRef = useRef<HTMLDivElement | null>(null);
+  const cardDragStartRef = useRef<{ x: number; y: number; pointerId: number; moved: boolean } | null>(null);
   const swipeTimerRef = useRef<number | null>(null);
+  const storyTapTimerRef = useRef<number | null>(null);
+
+  // Page 8: Venue interactive part tap animations
+  const [venueAnimActive, setVenueAnimActive] = useState<Partial<Record<VenuePart, boolean>>>({});
+  const [activeVenuePart, setActiveVenuePart] = useState<VenuePart | null>(null);
 
   // Page 7: Move-down entry + Left-to-Right Cursor/Scroll Panorama (Rang Rajasthan)
   const culRunwayRef = useRef<HTMLDivElement | null>(null);
@@ -67,6 +188,8 @@ export default function App() {
   const culPanCurrentRef = useRef(0);
   const culMeterRef = useRef<HTMLElement | null>(null);
   const culCursorActiveRef = useRef(false);
+  const culButtonLockRef = useRef(false);
+  const culLastScrollYRef = useRef(0);
 
   // Page 9: Engagement Gallery 3D Book Flip Album
   const [bookPage, setBookPage] = useState(0);
@@ -110,12 +233,34 @@ export default function App() {
   const [showThankPopup, setShowThankPopup] = useState(false);
   const [khammaBurst, setKhammaBurst] = useState(false);
 
-  // Refs
+  const [activeFamIdx, setActiveFamIdx] = useState<number | null>(null);
+  const [activeEventIdx, setActiveEventIdx] = useState<number | null>(null);
+  const [motifPulse, setMotifPulse] = useState<Partial<Record<MotifSoundId, number>>>({});
+
+  // Refs (non-rerendering high-frequency animation & pointer refs)
+  const filmRef = useRef<HTMLElement | null>(null);
+  const scrollBarRef = useRef<HTMLDivElement | null>(null);
+  const eventsListRef = useRef<HTMLDivElement | null>(null);
+  const frontCardRef = useRef<HTMLElement | null>(null);
+  const pointerTargetRef = useRef<{ x: number; y: number; active: boolean }>({ x: 0, y: 0, active: false });
+  const pointerCurrentRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const pointerLastWrittenRef = useRef<{ mx: number; my: number; sv: number }>({ mx: 99, my: 99, sv: 99 });
+  const scrollVelTargetRef = useRef(0);
+  const scrollVelCurrentRef = useRef(0);
+  const lastVelScrollYRef = useRef(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const motesRunningRef = useRef(false);
   const rsvpNameInputRef = useRef<HTMLInputElement | null>(null);
   const khammaTimerRef = useRef<number | null>(null);
+  const venFooterRef = useRef<HTMLElement | null>(null);
+  const venFeatherRef = useRef<HTMLButtonElement | null>(null);
+  const featherImgRef = useRef<HTMLImageElement | null>(null);
+  const featherActiveRef = useRef(false);
+  const featherBurstTimerRef = useRef<number | null>(null);
+  const lastWindTimeRef = useRef(0);
+  const prevFeatherDistRef = useRef(9999);
+  const lastMotifSoundTimeRef = useRef<Partial<Record<MotifSoundId, number>>>({});
 
   const reduceMotion =
     typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -123,6 +268,12 @@ export default function App() {
   const t = <K extends keyof (typeof TRANSLATIONS)['en']>(k: K) => TRANSLATIONS[lang][k];
   const groomName = WEDDING_CONFIG.groom[lang];
   const brideName = WEDDING_CONFIG.bride[lang];
+  const wedMonthLabel = WEDDING_DATE_UTC.toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
+    month: 'long',
+    timeZone: 'UTC',
+  });
+  const cityLabel = lang === 'hi' ? WEDDING_CONFIG.cityHi : WEDDING_CONFIG.city;
+  const venueLabel = lang === 'hi' ? WEDDING_CONFIG.venueHi : WEDDING_CONFIG.venue;
   const famIndex = lang === 'hi' ? 1 : 0;
 
   // Web Audio Synthesis (Bell + Shehnai)
@@ -259,7 +410,255 @@ export default function App() {
     }
   };
 
-  // Floating gold motes particle loop
+  // Sculpted Courtyard Breeze / Wind Sound for Venue Peacock Feather
+  const playFeatherWind = (intensity = 0.75) => {
+    try {
+      const a = getAudioCtx();
+      if (a.state === 'suspended') {
+        void a.resume();
+      }
+      const dur = 1.45;
+      const sampleRate = a.sampleRate || 44100;
+      const frameCount = Math.floor(sampleRate * dur);
+      const buffer = a.createBuffer(1, frameCount, sampleRate);
+      const data = buffer.getChannelData(0);
+      let b0 = 0;
+      let b1 = 0;
+      let b2 = 0;
+      for (let i = 0; i < frameCount; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.95 * b2 + white * 0.048;
+        data[i] = (b0 + b1 + b2 + white * 0.06) * 0.42;
+      }
+
+      const src = a.createBufferSource();
+      src.buffer = buffer;
+
+      const bandpass = a.createBiquadFilter();
+      bandpass.type = 'bandpass';
+      bandpass.Q.value = 1.55;
+
+      const lowpass = a.createBiquadFilter();
+      lowpass.type = 'lowpass';
+
+      const gain = a.createGain();
+      const now = a.currentTime;
+      const peakGain = 0.08 + Math.min(1, Math.max(0.2, intensity)) * 0.14;
+
+      bandpass.frequency.setValueAtTime(220, now);
+      bandpass.frequency.exponentialRampToValueAtTime(520 + intensity * 420, now + 0.42);
+      bandpass.frequency.exponentialRampToValueAtTime(210, now + dur);
+
+      lowpass.frequency.setValueAtTime(750, now);
+      lowpass.frequency.exponentialRampToValueAtTime(1600, now + 0.45);
+      lowpass.frequency.exponentialRampToValueAtTime(480, now + dur);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.34);
+      gain.gain.exponentialRampToValueAtTime(peakGain * 0.6, now + 0.72);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      src.connect(bandpass).connect(lowpass).connect(gain).connect(a.destination);
+      src.start(now);
+      src.stop(now + dur + 0.05);
+    } catch {
+      // Ignore Web Audio blocks prior to gesture
+    }
+  };
+
+  // Dedicated Cursor-Touch Sounds for the 8 Mid-Date Rajasthani Motifs (Tilak to Bidaai)
+  const playMotifSound = (id: MotifSoundId) => {
+    const nowMs = performance.now();
+    if (nowMs - (lastMotifSoundTimeRef.current[id] || 0) < 280) return;
+    lastMotifSoundTimeRef.current[id] = nowMs;
+
+    setMotifPulse((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
+
+    try {
+      const a = getAudioCtx();
+      if (a.state === 'suspended') {
+        void a.resume();
+      }
+      const now = a.currentTime;
+
+      if (id === 'jharokha') {
+        [155, 118].forEach((f, idx) => {
+          const osc = a.createOscillator();
+          const gain = a.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now + idx * 0.07);
+          osc.frequency.exponentialRampToValueAtTime(75, now + idx * 0.07 + 0.06);
+          gain.gain.setValueAtTime(0.08, now + idx * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 0.09);
+          osc.connect(gain).connect(a.destination);
+          osc.start(now + idx * 0.07);
+          osc.stop(now + idx * 0.07 + 0.1);
+        });
+        [1174.66, 1567.98, 2093.0].forEach((f, idx) => {
+          const osc = a.createOscillator();
+          const gain = a.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = f;
+          gain.gain.setValueAtTime(0.0001, now + 0.04 + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.065 / (idx + 1), now + 0.06 + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.95 + idx * 0.08);
+          osc.connect(gain).connect(a.destination);
+          osc.start(now + 0.04 + idx * 0.08);
+          osc.stop(now + 1.05 + idx * 0.08);
+        });
+      } else if (id === 'floral') {
+        // Gentle floral wind chimes & ascending pentatonic bloom
+        [659.25, 783.99, 987.77, 1174.66, 1567.98].forEach((f, idx) => {
+          const osc = a.createOscillator();
+          const gain = a.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = f;
+          const t0 = now + idx * 0.055;
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.048, t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.72);
+          osc.connect(gain).connect(a.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.76);
+        });
+      } else if (id === 'camel') {
+        // Rhythmic camel caravan brass bells + gentle desert trotting steps
+        [
+          { t: 0, f: 162, bell: 2217.46 },
+          { t: 0.16, f: 144, bell: 2637.02 },
+          { t: 0.34, f: 158, bell: 2959.96 },
+        ].forEach(({ t: off, f, bell }) => {
+          const thud = a.createOscillator();
+          const tg = a.createGain();
+          thud.type = 'triangle';
+          thud.frequency.setValueAtTime(f, now + off);
+          thud.frequency.exponentialRampToValueAtTime(64, now + off + 0.07);
+          tg.gain.setValueAtTime(0.09, now + off);
+          tg.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.085);
+          thud.connect(tg).connect(a.destination);
+          thud.start(now + off);
+          thud.stop(now + off + 0.095);
+
+          const bOsc = a.createOscillator();
+          const bg = a.createGain();
+          bOsc.type = 'sine';
+          bOsc.frequency.value = bell;
+          bg.gain.setValueAtTime(0.0001, now + off + 0.01);
+          bg.gain.exponentialRampToValueAtTime(0.04, now + off + 0.025);
+          bg.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.32);
+          bOsc.connect(bg).connect(a.destination);
+          bOsc.start(now + off + 0.01);
+          bOsc.stop(now + off + 0.35);
+        });
+      } else if (id === 'mandala') {
+        [2489, 3136, 3729, 4435, 2960].forEach((f, idx) => {
+          const osc = a.createOscillator();
+          const gain = a.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = f;
+          const t0 = now + idx * 0.045;
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.055, t0 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);
+          osc.connect(gain).connect(a.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.3);
+        });
+        const drone = a.createOscillator();
+        const dg = a.createGain();
+        drone.type = 'triangle';
+        drone.frequency.value = 523.25;
+        dg.gain.setValueAtTime(0.0001, now);
+        dg.gain.exponentialRampToValueAtTime(0.04, now + 0.04);
+        dg.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+        drone.connect(dg).connect(a.destination);
+        drone.start(now);
+        drone.stop(now + 0.7);
+      } else if (id === 'dhol') {
+        const beats = [
+          { t: 0, startF: 138, endF: 52, amp: 0.22, dur: 0.22 },
+          { t: 0.14, startF: 280, endF: 120, amp: 0.12, dur: 0.12 },
+          { t: 0.26, startF: 146, endF: 56, amp: 0.24, dur: 0.28 },
+        ];
+        beats.forEach(({ t: off, startF, endF, amp, dur }) => {
+          const osc = a.createOscillator();
+          const gain = a.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(startF, now + off);
+          osc.frequency.exponentialRampToValueAtTime(endF, now + off + dur * 0.75);
+          gain.gain.setValueAtTime(amp, now + off);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + off + dur);
+          osc.connect(gain).connect(a.destination);
+          osc.start(now + off);
+          osc.stop(now + off + dur + 0.04);
+        });
+      } else if (id === 'palace') {
+        [392, 493.88, 587.33, 783.99].forEach((f, idx) => {
+          const osc = a.createOscillator();
+          const filt = a.createBiquadFilter();
+          const gain = a.createGain();
+          osc.type = idx % 2 === 0 ? 'triangle' : 'sawtooth';
+          osc.frequency.value = f;
+          filt.type = 'lowpass';
+          filt.frequency.value = 1400;
+          const t0 = now + idx * 0.065;
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.055, t0 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
+          osc.connect(filt).connect(gain).connect(a.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.95);
+        });
+      } else if (id === 'hands') {
+        // Serene sacred union tanpura fourth + warm glass bell resonance
+        [293.66, 440.0, 587.33, 880.0].forEach((f, idx) => {
+          const osc = a.createOscillator();
+          const gain = a.createGain();
+          osc.type = idx < 2 ? 'triangle' : 'sine';
+          osc.frequency.value = f;
+          const t0 = now + idx * 0.06;
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.058 / (idx * 0.4 + 1), t0 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.15);
+          osc.connect(gain).connect(a.destination);
+          osc.start(t0);
+          osc.stop(t0 + 1.2);
+        });
+      } else {
+        [0, 0.16].forEach((off, idx) => {
+          const osc = a.createOscillator();
+          const gain = a.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(idx === 0 ? 190 : 165, now + off);
+          osc.frequency.exponentialRampToValueAtTime(68, now + off + 0.07);
+          gain.gain.setValueAtTime(0.12, now + off);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.085);
+          osc.connect(gain).connect(a.destination);
+          osc.start(now + off);
+          osc.stop(now + off + 0.1);
+        });
+        [659.25, 587.33, 493.88].forEach((f, idx) => {
+          const osc = a.createOscillator();
+          const gain = a.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = f;
+          const t0 = now + 0.24 + idx * 0.09;
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.055, t0 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
+          osc.connect(gain).connect(a.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.6);
+        });
+      }
+    } catch {
+      // Ignore audio blocks prior to user gesture
+    }
+  };
+
+  // Floating gold motes particle loop (GPU-lightweight without expensive shadowBlur)
   const startMotes = () => {
     if (reduceMotion || motesRunningRef.current) return;
     const cv = canvasRef.current;
@@ -279,28 +678,33 @@ export default function App() {
     const spawn = () => ({
       x: Math.random() * cv.width,
       y: cv.height + 10,
-      r: 0.8 + Math.random() * 2.2,
-      v: 0.25 + Math.random() * 0.5,
-      a: 0.15 + Math.random() * 0.4,
+      r: 0.9 + Math.random() * 2.0,
+      v: 0.25 + Math.random() * 0.45,
+      a: 0.16 + Math.random() * 0.36,
       w: Math.random() * 6,
     });
 
     const loop = () => {
-      cx.clearRect(0, 0, cv.width, cv.height);
-      for (const m of motes) {
-        m.y -= m.v;
-        m.w += 0.01;
-        m.x += Math.sin(m.w) * 0.3;
-        cx.globalAlpha = m.a * Math.min(1, m.y / (cv.height * 0.4));
+      if (!document.hidden) {
+        cx.clearRect(0, 0, cv.width, cv.height);
         cx.fillStyle = '#f3d27a';
-        cx.shadowColor = '#f3d27a';
-        cx.shadowBlur = 8;
-        cx.beginPath();
-        cx.arc(m.x, m.y, m.r, 0, 6.3);
-        cx.fill();
+        for (const m of motes) {
+          m.y -= m.v;
+          m.w += 0.01;
+          m.x += Math.sin(m.w) * 0.28;
+          const alpha = m.a * Math.min(1, m.y / (cv.height * 0.4));
+          cx.globalAlpha = alpha * 0.22;
+          cx.beginPath();
+          cx.arc(m.x, m.y, m.r * 2.2, 0, 6.29);
+          cx.fill();
+          cx.globalAlpha = alpha;
+          cx.beginPath();
+          cx.arc(m.x, m.y, m.r, 0, 6.29);
+          cx.fill();
+        }
+        motes = motes.filter((m) => m.y > -10);
+        if (motes.length < 30 && Math.random() < 0.18) motes.push(spawn());
       }
-      motes = motes.filter((m) => m.y > -10);
-      if (motes.length < 38 && Math.random() < 0.2) motes.push(spawn());
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
@@ -365,6 +769,8 @@ export default function App() {
       cancelSlowOpen();
       wishTimersRef.current.forEach((id) => window.clearTimeout(id));
       if (khammaTimerRef.current !== null) window.clearTimeout(khammaTimerRef.current);
+      if (storyTapTimerRef.current !== null) window.clearTimeout(storyTapTimerRef.current);
+      if (featherBurstTimerRef.current !== null) window.clearTimeout(featherBurstTimerRef.current);
       mq.removeEventListener('change', onMq);
       window.removeEventListener('wheel', onManualCancel);
       window.removeEventListener('touchstart', onManualCancel);
@@ -389,51 +795,103 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showThankPopup, focusedTile]);
 
-  // Smooth 60fps RAF loop for Scroll-Driven Gate Open/Close + Page 8 Horizontal Panorama
+  // Smooth 60fps RAF loop for Global Reactive Parallax + Scroll-Driven Gate Open/Close + Page 8 Horizontal Panorama
   useEffect(() => {
+    const onGlobalPointerMove = (e: globalThis.PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      pointerTargetRef.current = {
+        x: Math.max(-1, Math.min(1, (e.clientX / w - 0.5) * 2)),
+        y: Math.max(-1, Math.min(1, (e.clientY / h - 0.5) * 2)),
+        active: true,
+      };
+    };
+
+    const onGlobalPointerLeave = () => {
+      pointerTargetRef.current.active = false;
+    };
+
+    window.addEventListener('pointermove', onGlobalPointerMove, { passive: true });
+    document.addEventListener('mouseleave', onGlobalPointerLeave);
+
     let raf = 0;
+    let prevGate = -1;
+    let prevCul = -1;
     const animateFrames = () => {
-      // 1. Scroll-driven Gate Open/Close animation (slightly slower graceful reveal)
+      // 0. Pointer & Scroll-reactive CSS variables across ALL pages (writes ONLY when changing)
+      if (!reduceMotion && filmRef.current) {
+        const tgtX = pointerTargetRef.current.active ? pointerTargetRef.current.x : 0;
+        const tgtY = pointerTargetRef.current.active ? pointerTargetRef.current.y : 0;
+
+        pointerCurrentRef.current.x += (tgtX - pointerCurrentRef.current.x) * 0.08;
+        pointerCurrentRef.current.y += (tgtY - pointerCurrentRef.current.y) * 0.08;
+
+        scrollVelTargetRef.current *= 0.85;
+        scrollVelCurrentRef.current += (scrollVelTargetRef.current - scrollVelCurrentRef.current) * 0.16;
+
+        const mx = Math.abs(pointerCurrentRef.current.x) < 0.002 ? 0 : pointerCurrentRef.current.x;
+        const my = Math.abs(pointerCurrentRef.current.y) < 0.002 ? 0 : pointerCurrentRef.current.y;
+        const sv = Math.abs(scrollVelCurrentRef.current) < 0.002 ? 0 : scrollVelCurrentRef.current;
+
+        const last = pointerLastWrittenRef.current;
+        if (Math.abs(mx - last.mx) > 0.002 || Math.abs(my - last.my) > 0.002 || Math.abs(sv - last.sv) > 0.003) {
+          last.mx = mx;
+          last.my = my;
+          last.sv = sv;
+          const fs = filmRef.current.style;
+          fs.setProperty('--mx', mx.toFixed(3));
+          fs.setProperty('--my', my.toFixed(3));
+          fs.setProperty('--px', `${((mx * 0.5 + 0.5) * 100).toFixed(1)}%`);
+          fs.setProperty('--py', `${((my * 0.5 + 0.5) * 100).toFixed(1)}%`);
+          fs.setProperty('--sv', sv.toFixed(3));
+        }
+      }
+
+      // 1. Scroll-driven Gate Open/Close animation (only writes DOM when gate progress changes)
       const gateTgt = gateTargetRef.current;
       const gateCur = reduceMotion
         ? gateTgt
-        : gateCurrentRef.current + (gateTgt - gateCurrentRef.current) * 0.09;
+        : gateCurrentRef.current + (gateTgt - gateCurrentRef.current) * 0.1;
       const p = Math.abs(gateTgt - gateCur) < 0.0008 ? gateTgt : gateCur;
       gateCurrentRef.current = p;
 
-      if (gateArchRef.current) {
-        const scale = 1 + Math.pow(p, 1.45) * 10;
-        gateArchRef.current.style.transform = `scale(${scale.toFixed(4)})`;
-      }
-      if (gateTextRef.current) {
-        const textOp = Math.max(0, Math.min(1, 1 - p / 0.45));
-        gateTextRef.current.style.opacity = textOp.toFixed(3);
-        gateTextRef.current.style.transform = `translate3d(0, ${(-p * 28).toFixed(1)}px, 0)`;
-      }
-      if (gateBtnRef.current) {
-        const btnOp = Math.max(0, Math.min(1, 1 - p / 0.42));
-        gateBtnRef.current.style.opacity = btnOp.toFixed(3);
-        gateBtnRef.current.style.transform = `scale(${(1 + p * 0.12).toFixed(3)})`;
-      }
-      if (gateFrameRef.current) {
-        const frameOp = Math.max(0, Math.min(1, 1 - p / 0.48));
-        gateFrameRef.current.style.opacity = frameOp.toFixed(3);
-      }
-      if (gateRef.current) {
-        const gateOp = p <= 0.5 ? 1 : Math.max(0, Math.min(1, 1 - (p - 0.5) / 0.5));
-        gateRef.current.style.opacity = gateOp.toFixed(3);
-        gateRef.current.style.pointerEvents = p > 0.58 ? 'none' : 'auto';
-      }
+      if (Math.abs(p - prevGate) > 0.0005) {
+        prevGate = p;
+        if (gateArchRef.current) {
+          const scale = 1 + Math.pow(p, 1.45) * 10;
+          gateArchRef.current.style.transform = `scale(${scale.toFixed(4)})`;
+        }
+        if (gateTextRef.current) {
+          const textOp = Math.max(0, Math.min(1, 1 - p / 0.45));
+          gateTextRef.current.style.opacity = textOp.toFixed(3);
+          gateTextRef.current.style.transform = `translate3d(0, ${(-p * 28).toFixed(1)}px, 0)`;
+        }
+        if (gateBtnRef.current) {
+          const btnOp = Math.max(0, Math.min(1, 1 - p / 0.42));
+          gateBtnRef.current.style.opacity = btnOp.toFixed(3);
+          gateBtnRef.current.style.transform = `scale(${(1 + p * 0.12).toFixed(3)})`;
+        }
+        if (gateFrameRef.current) {
+          const frameOp = Math.max(0, Math.min(1, 1 - p / 0.48));
+          gateFrameRef.current.style.opacity = frameOp.toFixed(3);
+        }
+        if (gateRef.current) {
+          const gateOp = p <= 0.5 ? 1 : Math.max(0, Math.min(1, 1 - (p - 0.5) / 0.5));
+          gateRef.current.style.opacity = gateOp.toFixed(3);
+          gateRef.current.style.pointerEvents = p > 0.58 ? 'none' : 'auto';
+        }
 
-      if (p >= 0.24 && !heroOpenedRef.current) {
-        heroOpenedRef.current = true;
-        setHeroOpened(true);
-        document.body.classList.add('opened');
-      } else if (p <= 0.06 && heroOpenedRef.current) {
-        heroOpenedRef.current = false;
-        setHeroOpened(false);
-        setMandalaSpinning(false);
-        document.body.classList.remove('opened');
+        if (p >= 0.24 && !heroOpenedRef.current) {
+          heroOpenedRef.current = true;
+          setHeroOpened(true);
+          document.body.classList.add('opened');
+        } else if (p <= 0.06 && heroOpenedRef.current) {
+          heroOpenedRef.current = false;
+          setHeroOpened(false);
+          setMandalaSpinning(false);
+          document.body.classList.remove('opened');
+        }
       }
 
       // 2. Page 8 smooth horizontal pan animation loop
@@ -441,32 +899,42 @@ export default function App() {
       const sticky = culStickyRef.current;
       if (track && sticky) {
         const tgt = culPanTargetRef.current;
-        const cur = reduceMotion ? tgt : culPanCurrentRef.current + (tgt - culPanCurrentRef.current) * 0.1;
-        culPanCurrentRef.current = Math.abs(tgt - cur) < 0.001 ? tgt : cur;
-        const maxShift = Math.max(0, track.scrollWidth - sticky.clientWidth);
-        track.style.transform = `translate3d(${(-culPanCurrentRef.current * maxShift).toFixed(2)}px, 0, 0)`;
-        if (culMeterRef.current) {
-          culMeterRef.current.style.transform = `scaleX(${culPanCurrentRef.current.toFixed(3)})`;
+        const cur = reduceMotion ? tgt : culPanCurrentRef.current + (tgt - culPanCurrentRef.current) * 0.11;
+        const nextCul = Math.abs(tgt - cur) < 0.001 ? tgt : cur;
+        culPanCurrentRef.current = nextCul;
+        if (Math.abs(nextCul - prevCul) > 0.0004) {
+          prevCul = nextCul;
+          const maxShift = Math.max(0, track.scrollWidth - sticky.clientWidth);
+          track.style.transform = `translate3d(${(-nextCul * maxShift).toFixed(2)}px, 0, 0)`;
+          if (culMeterRef.current) {
+            culMeterRef.current.style.transform = `scaleX(${nextCul.toFixed(3)})`;
+          }
         }
       }
 
       raf = window.requestAnimationFrame(animateFrames);
     };
     raf = window.requestAnimationFrame(animateFrames);
-    return () => window.cancelAnimationFrame(raf);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', onGlobalPointerMove);
+      document.removeEventListener('mouseleave', onGlobalPointerLeave);
+    };
   }, [reduceMotion]);
 
-  // Vertical Scroll Observer, Page-to-Page Transitions, Gate Progress & Horizontal Panorama
+  // Vertical Scroll Observer, Page-to-Page Transitions, Gate Progress, Event Focus & Cached Parallax
   useEffect(() => {
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             entry.target.classList.add('on');
+          } else if (entry.boundingClientRect.top > window.innerHeight * 0.96) {
+            entry.target.classList.remove('on');
           }
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -3% 0px' }
+      { threshold: 0.1, rootMargin: '0px 0px -6% 0px' }
     );
 
     const pageIo = new IntersectionObserver(
@@ -475,40 +943,100 @@ export default function App() {
           entry.target.classList.toggle('on', entry.isIntersecting);
         }
       },
-      { threshold: 0.01, rootMargin: '80px 0px -3% 0px' }
+      { threshold: 0.14, rootMargin: '0px 0px -6% 0px' }
     );
 
-    document.querySelectorAll('.rv, .ec, .fr, .cu').forEach((el) => io.observe(el));
-    document.querySelectorAll('.pg').forEach((el) => pageIo.observe(el));
+    const tallPageIo = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          entry.target.classList.toggle('on', entry.isIntersecting);
+        }
+      },
+      { threshold: 0.03, rootMargin: '0px 0px -4% 0px' }
+    );
+
+    document.querySelectorAll('.rv, .ec, .ec-mid-motif, .fr, .cu').forEach((el) => io.observe(el));
+    document.querySelectorAll('.pg').forEach((el) => {
+      if (el.classList.contains('evp') || el.classList.contains('cul') || el.classList.contains('bl')) {
+        tallPageIo.observe(el);
+      } else {
+        pageIo.observe(el);
+      }
+    });
+
+    // Cache DOM collections once per mount instead of querying per scroll frame
+    const ecNodes = Array.from(document.querySelectorAll<HTMLElement>('.ec'));
+    const parNodes = Array.from(document.querySelectorAll<HTMLElement>('[data-par]')).map((el) => ({
+      el,
+      speed: Number(el.dataset.par || 0),
+    }));
+
+    const unlockAudio = () => {
+      try {
+        const a = getAudioCtx();
+        if (a.state === 'suspended') {
+          void a.resume();
+        }
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+    window.addEventListener('keydown', unlockAudio, { once: true, passive: true });
 
     let rafId = 0;
     const updateScroll = () => {
       const vh = window.innerHeight || 1;
       const y = window.scrollY;
+      const docMax = Math.max(1, document.documentElement.scrollHeight - vh);
 
-      // Scroll-driven gate open/close progress (0 = top/closed, 1 = opened past runway)
+      if (scrollBarRef.current) {
+        const prog = Math.max(0, Math.min(1, y / docMax));
+        scrollBarRef.current.style.transform = `scaleX(${prog.toFixed(4)})`;
+      }
+
+      const rawVel = (y - lastVelScrollYRef.current) / 36;
+      lastVelScrollYRef.current = y;
+      scrollVelTargetRef.current = Math.max(-1, Math.min(1, rawVel));
+
       const gateSpan = Math.max(280, vh * 0.72);
       gateTargetRef.current = Math.max(0, Math.min(1, y / gateSpan));
 
-      // Page 8 (Rang Rajasthan): Allow moving down into section (~26% entry) before left-to-right transition
-      if (culRunwayRef.current && !culCursorActiveRef.current) {
+      const scrollDelta = Math.abs(y - culLastScrollYRef.current);
+      if (scrollDelta > 6) {
+        culButtonLockRef.current = false;
+      }
+      culLastScrollYRef.current = y;
+
+      if (culRunwayRef.current && !culCursorActiveRef.current && !culButtonLockRef.current) {
         const rect = culRunwayRef.current.getBoundingClientRect();
         const scrollable = Math.max(1, culRunwayRef.current.offsetHeight - vh);
         const rawProgress = Math.max(0, Math.min(1, -rect.top / scrollable));
-        const entryBuffer = 0.26;
+        const entryBuffer = 0.24;
         const panProgress = rawProgress <= entryBuffer ? 0 : (rawProgress - entryBuffer) / (1 - entryBuffer);
         culPanTargetRef.current = Math.max(0, Math.min(1, panProgress));
       }
 
+      const centerY = vh * 0.5;
+      for (let i = 0; i < ecNodes.length; i++) {
+        const ecEl = ecNodes[i];
+        const rect = ecEl.getBoundingClientRect();
+        const cardCenter = rect.top + rect.height / 2;
+        const inFocus = rect.height > 0 && Math.abs(cardCenter - centerY) < vh * 0.22;
+        if (ecEl.classList.contains('in-focus') !== inFocus) {
+          ecEl.classList.toggle('in-focus', inFocus);
+        }
+      }
+
       if (!reduceMotion) {
-        document.querySelectorAll<HTMLElement>('[data-par]').forEach((el) => {
-          const speed = Number(el.dataset.par || 0);
-          const rect = el.getBoundingClientRect();
+        for (let i = 0; i < parNodes.length; i++) {
+          const item = parNodes[i];
+          const rect = item.el.getBoundingClientRect();
           const dist = rect.top + rect.height / 2 - vh / 2;
-          if (Math.abs(dist) < vh * 1.5) {
-            el.style.transform = `translate3d(0, ${(dist * speed * 0.65).toFixed(2)}px, 0)`;
+          if (Math.abs(dist) < vh * 1.4) {
+            item.el.style.transform = `translate3d(0, ${(dist * item.speed * 0.65).toFixed(1)}px, 0)`;
           }
-        });
+        }
       }
       rafId = 0;
     };
@@ -526,17 +1054,26 @@ export default function App() {
     return () => {
       io.disconnect();
       pageIo.disconnect();
+      tallPageIo.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [lang, customWishes.length, savedRsvp, reduceMotion]);
 
-  // Page 5 Card Swipe Helpers
+  // Page 5 Card Swipe + Left/Right Tap Helpers
   const totalStories = WEDDING_CONFIG.story.length;
 
-  const triggerStorySwipe = (dir: 'left' | 'right', directIdx?: number) => {
+  const triggerStorySwipe = (dir: 'left' | 'right', directIdx?: number, tappedSide?: 'left' | 'right') => {
     if (flyingDir) return;
+    if (tappedSide) {
+      setStoryTapSide(tappedSide);
+      if (storyTapTimerRef.current !== null) window.clearTimeout(storyTapTimerRef.current);
+      storyTapTimerRef.current = window.setTimeout(() => setStoryTapSide(null), 320);
+    }
+    playTone(dir === 'left' ? 587 : 523, 0.04, 0.32);
     setFlyingDir(dir);
     setDragX(0);
     setIsDraggingCard(false);
@@ -553,33 +1090,167 @@ export default function App() {
   const onCardPointerDown = (e: PointerEvent<HTMLElement>) => {
     if (flyingDir) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    cardDragStartRef.current = { x: e.clientX, pointerId: e.pointerId };
+    cardDragStartRef.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId, moved: false };
     setIsDraggingCard(true);
   };
 
   const onCardPointerMove = (e: PointerEvent<HTMLElement>) => {
     if (!cardDragStartRef.current || cardDragStartRef.current.pointerId !== e.pointerId) return;
-    setDragX(e.clientX - cardDragStartRef.current.x);
+    const dx = e.clientX - cardDragStartRef.current.x;
+    const dy = e.clientY - cardDragStartRef.current.y;
+    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+      cardDragStartRef.current.moved = true;
+    }
+    if (cardDragStartRef.current.moved) {
+      setDragX(dx);
+    }
   };
 
   const onCardPointerEnd = (e: PointerEvent<HTMLElement>) => {
     if (!cardDragStartRef.current || cardDragStartRef.current.pointerId !== e.pointerId) return;
     const dx = e.clientX - cardDragStartRef.current.x;
+    const wasMoved = cardDragStartRef.current.moved;
     cardDragStartRef.current = null;
     setIsDraggingCard(false);
-    if (Math.abs(dx) > 68) {
+    if (Math.abs(dx) > 64) {
       triggerStorySwipe(dx < 0 ? 'left' : 'right');
+    } else if (!wasMoved && Math.abs(dx) <= 10) {
+      const rect = deckStageRef.current?.getBoundingClientRect() || e.currentTarget.getBoundingClientRect();
+      const clickRatio = (e.clientX - rect.left) / Math.max(1, rect.width);
+      if (clickRatio < 0.5) {
+        triggerStorySwipe('right', undefined, 'left');
+      } else {
+        triggerStorySwipe('left', undefined, 'right');
+      }
     } else {
       setDragX(0);
     }
   };
 
-  // Page 8 Cursor Left-to-Right Handler
+  const onDeckKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      triggerStorySwipe('right', undefined, 'left');
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      triggerStorySwipe('left', undefined, 'right');
+    }
+  };
+
+  const onDeckPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (reduceMotion || e.pointerType === 'touch' || isDraggingCard || flyingDir || !frontCardRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
+    const rx = (-ny * 5.2).toFixed(2);
+    const ry = (nx * 6.2).toFixed(2);
+    frontCardRef.current.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) translateZ(8px)`;
+  };
+
+  const onDeckPointerLeave = () => {
+    if (frontCardRef.current && !isDraggingCard && !flyingDir) {
+      frontCardRef.current.style.transform = '';
+    }
+  };
+
+  // Interactive Celebrations Timeline: Cursor illuminates white dotted spine into gold
+  const handleEventsPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const listEl = eventsListRef.current;
+    if (!listEl) return;
+    const rect = listEl.getBoundingClientRect();
+    const relY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+    const pct = (relY / Math.max(1, rect.height)) * 100;
+    listEl.style.setProperty('--ev-y', `${relY.toFixed(1)}px`);
+    listEl.style.setProperty('--ev-p', `${pct.toFixed(2)}%`);
+    listEl.classList.add('ev-cursor-lit');
+  };
+
+  const handleEventsPointerLeave = () => {
+    eventsListRef.current?.classList.remove('ev-cursor-lit');
+  };
+
+  // Venue tap animations & zero-rerender feather cursor-breeze wind sound
+  const triggerVenuePart = (part: VenuePart, freq: number) => {
+    setActiveVenuePart(part);
+    setVenueAnimActive((prev) => ({ ...prev, [part]: false }));
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        setVenueAnimActive((prev) => ({ ...prev, [part]: true }));
+      });
+    });
+    playTone(freq, 0.08, 0.72);
+  };
+
+  const setFeatherTransform = (x: number, y: number, rot: number, active: boolean) => {
+    if (featherImgRef.current && !reduceMotion) {
+      featherImgRef.current.style.transform = active
+        ? `translate3d(${x}px, ${y}px, 0) rotate(${rot}deg)`
+        : '';
+    }
+    if (venFooterRef.current && featherActiveRef.current !== active) {
+      featherActiveRef.current = active;
+      venFooterRef.current.classList.toggle('breeze-on', active);
+    }
+  };
+
+  const triggerFeatherBreezeBurst = () => {
+    playFeatherWind(0.95);
+    setFeatherTransform(8, -5, 14, true);
+    if (featherBurstTimerRef.current !== null) window.clearTimeout(featherBurstTimerRef.current);
+    featherBurstTimerRef.current = window.setTimeout(() => {
+      setFeatherTransform(0, 0, 0, false);
+      featherBurstTimerRef.current = null;
+    }, 850);
+  };
+
+  const handleVenuePointerMove = (e: PointerEvent<HTMLElement>) => {
+    const featherEl = venFeatherRef.current;
+    if (!featherEl) return;
+    const rect = featherEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = e.clientX - cx;
+    const dy = e.clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    const radius = 290;
+
+    if (dist < radius) {
+      const strength = Math.max(0, 1 - dist / radius);
+      const normX = -dx / Math.max(42, dist);
+      const normY = -dy / Math.max(42, dist);
+      setFeatherTransform(
+        Number((normX * strength * 16).toFixed(1)),
+        Number((normY * strength * 7).toFixed(1)),
+        Number((normX * strength * 18).toFixed(1)),
+        true
+      );
+
+      const movingToward = dist < prevFeatherDistRef.current - 2;
+      const now = performance.now();
+      if ((movingToward || dist < 115) && now - lastWindTimeRef.current > 680) {
+        lastWindTimeRef.current = now;
+        playFeatherWind(Math.max(0.45, strength));
+      }
+    } else if (featherActiveRef.current) {
+      setFeatherTransform(0, 0, 0, false);
+    }
+    prevFeatherDistRef.current = dist;
+  };
+
+  const handleVenuePointerLeave = () => {
+    prevFeatherDistRef.current = 9999;
+    setFeatherTransform(0, 0, 0, false);
+  };
+
+  // Page 8 Cursor Left-to-Right & Kalash Button Pan Handlers
   const onCulPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
+    if ((e.target as HTMLElement).closest('.cul-controls')) return;
     const sticky = culStickyRef.current;
     if (!sticky) return;
     const rect = sticky.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+    culButtonLockRef.current = false;
     culCursorActiveRef.current = true;
     culPanTargetRef.current = ratio;
   };
@@ -588,11 +1259,21 @@ export default function App() {
     culCursorActiveRef.current = false;
   };
 
+  const stepCulPan = (dir: -1 | 1) => {
+    culButtonLockRef.current = true;
+    culCursorActiveRef.current = false;
+    culPanTargetRef.current = Math.max(0, Math.min(1, culPanTargetRef.current + dir * 0.24));
+    playTone(dir > 0 ? 660 : 520, 0.06, 0.45);
+  };
+
   // Engagement Gallery 3D Book Flip Handlers
   const totalBookPhotos = WEDDING_CONFIG.gallery.length;
 
   const flipBookTo = (target: number) => {
     const clamped = Math.max(0, Math.min(totalBookPhotos - 1, target));
+    if (clamped !== bookPage) {
+      playTone(clamped > bookPage ? 620 : 510, 0.038, 0.34);
+    }
     setBookPage(clamped);
   };
 
@@ -733,6 +1414,7 @@ export default function App() {
 
   return (
     <>
+      <div ref={scrollBarRef} className="scroll-progress-bar" aria-hidden="true" />
       <canvas ref={canvasRef} id="fx" />
 
       <button
@@ -745,7 +1427,7 @@ export default function App() {
       </button>
 
       {/* Vertical Scroll Invitation */}
-      <main id="film">
+      <main id="film" ref={filmRef}>
         <div id="rail">
           {/* 01 · Scroll-Driven Opening Gate + Hero ("For the Sharma Family") */}
           <section className={`pg hero${heroOpened ? ' opened' : ''}`} data-t="Invitation">
@@ -765,7 +1447,7 @@ export default function App() {
                       {groomName} &amp; {brideName}
                     </h1>
                     <div className="k">
-                      {WED_DAY} {WED_MONTH} {WED_YEAR} · {WEDDING_CONFIG.city}
+                      {WED_DAY} {wedMonthLabel} {WED_YEAR} · {cityLabel}
                     </div>
                   </div>
                   <div ref={gateBtnRef} className="gate-btn-wrap">
@@ -786,33 +1468,33 @@ export default function App() {
                     <div className="bgl" />
                     <div className="sweep" />
                     <div className="lamp" />
-                    <div className="gar" data-par=".03" />
+                    <div className="gar" data-par=".04" />
                     <div className="hz">
                       <div className="a dv" style={{ ...cssVarDelay(0), fontSize: 'clamp(15px, min(4vw, 2.5svh), 22px)' }}>
-                        ॥ जय जिनेन्द्र ॥
+                        <AnimatedWords text="॥ जय जिनेन्द्र ॥" variant="gold-sweep" baseDelay={0.05} />
                       </div>
                       <div className="a dedication" style={cssVarDelay(1)}>
-                        {t('forFamily')}
+                        <AnimatedWords text={t('forFamily')} variant="curtain-up" baseDelay={0.14} />
                       </div>
                       <div className="a k" style={cssVarDelay(2)}>
-                        {t('mil')}
+                        <AnimatedWords text={t('mil')} variant="letter-track" baseDelay={0.22} />
                       </div>
                       <div>
                         <div className="a nm" style={cssVarDelay(3)}>
-                          {groomName}
+                          <AnimatedWords text={groomName} variant="gold-sweep" baseDelay={0.28} />
                         </div>
                         <div className="a and" style={cssVarDelay(4)}>
                           &amp;
                         </div>
                         <div className="a nm" style={cssVarDelay(5)}>
-                          {brideName}
+                          <AnimatedWords text={brideName} variant="gold-sweep" baseDelay={0.38} />
                         </div>
                       </div>
                       <div className="a ln" style={{ ...cssVarDelay(6), width: '60%' }} />
                       <div className="a dt" style={cssVarDelay(7)}>
-                        {WED_DAY} · {WED_MONTH} · {WED_YEAR}
+                        <AnimatedWords text={`${WED_DAY} · ${wedMonthLabel} · ${WED_YEAR}`} variant="drop-cascade" baseDelay={0.46} />
                         <br />
-                        {WEDDING_CONFIG.city}
+                        <AnimatedWords text={cityLabel} variant="petal-float" baseDelay={0.56} />
                       </div>
                     </div>
                   </div>
@@ -830,25 +1512,48 @@ export default function App() {
                 <div className="fm">
                   <div className="fig rv" role="img" aria-label="Jain Tirthankar seated in meditation" />
                   <div className="k rv" style={cssVarDelay(1)}>
-                    {t('k0')}
+                    <AnimatedWords text={t('k0')} variant="letter-track" baseDelay={0.08} />
                   </div>
                   <p className="nv rv" style={cssVarDelay(2)}>
-                    णमो अरिहंताणं
+                    <AnimatedWords text="णमो अरिहंताणं" variant="curtain-up" baseDelay={0.1} />
                     <br />
-                    णमो सिद्धाणं
+                    <AnimatedWords text="णमो सिद्धाणं" variant="curtain-up" baseDelay={0.18} />
                     <br />
-                    णमो आयरियाणं
+                    <AnimatedWords text="णमो आयरियाणं" variant="curtain-up" baseDelay={0.26} />
                     <br />
-                    णमो उवज्झायाणं
+                    <AnimatedWords text="णमो उवज्झायाणं" variant="curtain-up" baseDelay={0.34} />
                     <br />
-                    णमो लोए सव्वसाहूणं
+                    <AnimatedWords text="णमो लोए सव्वसाहूणं" variant="curtain-up" baseDelay={0.42} />
                   </p>
                   <div className="fa">
                     {WEDDING_CONFIG.fam.map((item, idx) => (
-                      <div key={item[0]} className="rv" style={cssVarDelay(idx + 3)}>
-                        <small>{item[famIndex]}</small>
-                        <h3>{item[2 + famIndex]}</h3>
-                        <small style={{ color: 'var(--ink)', letterSpacing: '.12em' }}>{item[4 + famIndex]}</small>
+                      <div
+                        key={item[0]}
+                        role="button"
+                        tabIndex={0}
+                        className={`rv fam-card${activeFamIdx === idx ? ' fam-active' : ''}`}
+                        style={cssVarDelay(idx + 3)}
+                        onClick={() => {
+                          setActiveFamIdx((prev) => (prev === idx ? null : idx));
+                          playTone(idx === 0 ? 523 : 659, 0.06, 0.6);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setActiveFamIdx((prev) => (prev === idx ? null : idx));
+                            playTone(idx === 0 ? 523 : 659, 0.06, 0.6);
+                          }
+                        }}
+                      >
+                        <small>
+                          <AnimatedWords text={item[famIndex]} variant="letter-track" baseDelay={0.12 + idx * 0.12} />
+                        </small>
+                        <h3>
+                          <AnimatedWords text={item[2 + famIndex]} variant="gold-sweep" baseDelay={0.18 + idx * 0.12} />
+                        </h3>
+                        <small style={{ color: 'var(--ink)', letterSpacing: '.12em' }}>
+                          <AnimatedWords text={item[4 + famIndex]} variant="petal-float" baseDelay={0.26 + idx * 0.12} />
+                        </small>
                       </div>
                     ))}
                   </div>
@@ -857,50 +1562,70 @@ export default function App() {
             </div>
           </section>
 
-          {/* 03 · The Pink City */}
+          {/* 03 · The Pink City (Split Gate Opening + Jaipur Map on Matching Rajasthani Backdrop) */}
           <section className="pg pc" data-t="The Pink City">
+            <div className="pc-bg" aria-hidden="true" />
+            <div className="un" aria-hidden="true" />
             <div className="split-door-overlay" aria-hidden="true">
               <span className="split-left" />
               <span className="split-right" />
             </div>
             <div className="pc-inner">
-              <div className="hm" data-par="-.04" role="img" aria-label="Hawa Mahal, Jaipur">
+              <div className="hm" data-par="-.05" role="img" aria-label="Illustrated pink map of Jaipur, Rajasthan">
                 {SLICE_INDICES.map((n) => (
                   <span key={n} style={cssVarSlice(n)} />
                 ))}
               </div>
-              <div className="pct">
-                <div className="k rv">{t('pk')}</div>
+              <div className="pct" data-par=".03">
+                <div className="k rv">
+                  <AnimatedWords text={t('pk')} variant="letter-track" baseDelay={0.12} />
+                </div>
                 <h2 className="hh rv" style={cssVarDelay(1)}>
-                  {t('ph')}
+                  <AnimatedWords text={t('ph')} variant="curtain-up" baseDelay={0.18} />
                 </h2>
                 <div className="ln rv" style={{ width: '40%', transformOrigin: 'left' }} />
                 <p className="pp rv" style={cssVarDelay(2)}>
-                  {t('pp')}
+                  <AnimatedWords text={t('pp')} variant="petal-float" baseDelay={0.24} />
                 </p>
-                <div className="k rv" style={{ ...cssVarDelay(3), color: 'var(--plum)' }}>
-                  {WED_DAY} {WED_MONTH} {WED_YEAR}
-                </div>
               </div>
             </div>
           </section>
 
-          {/* 04 · The Wedding Day */}
+          {/* 04 · The Wedding Day (Split Gate Opening + Clean Royal Wedding Date & Live Countdown) */}
           <section className="pg wa" data-t="The Wedding Day">
+            <div className="split-door-overlay wa-doors" aria-hidden="true">
+              <span className="split-left" />
+              <span className="split-right" />
+            </div>
             <div className="pg-stage warm">
               <div className="folio">
                 <div className="bgl" />
+                <div className="wa-aura-ring" aria-hidden="true" />
                 <div className="un" />
                 <div className="az">
-                  <div className="k rv">{t('ak')}</div>
-                  <div className="big rv" style={cssVarDelay(1)}>
-                    {WED_DAY}
+                  <div className="k rv">
+                    <AnimatedWords text={t('ak')} variant="letter-track" baseDelay={0.08} />
                   </div>
-                  <div className="az-time rv" style={cssVarDelay(2)}>
-                    {WED_MONTH} {WED_YEAR} · {formatTime12(WEDDING_CONFIG.time)}
+                  <div className="wa-date-reveal-inner rv" style={cssVarDelay(1)}>
+                    <div className="big">{WED_DAY}</div>
+                    <div className="az-time">
+                      <AnimatedWords
+                        key={`wa-dt-${lang}`}
+                        text={`${wedMonthLabel} ${WED_YEAR} · ${formatTime12(WEDDING_CONFIG.time)}`}
+                        variant="gold-sweep"
+                        baseDelay={0.14}
+                      />
+                    </div>
                   </div>
+                  <WeddingCountdown
+                    ariaLabel={t('ck')}
+                    daysLabel={t('days')}
+                    hoursLabel={t('hr')}
+                    minutesLabel={t('mn')}
+                    secondsLabel={t('sc')}
+                  />
                   <p className="pp az-venue rv" style={cssVarDelay(3)}>
-                    {WEDDING_CONFIG.venue}
+                    <AnimatedWords text={venueLabel} variant="petal-float" baseDelay={0.28} />
                   </p>
                   <a
                     className="btn solid rv"
@@ -916,21 +1641,32 @@ export default function App() {
             </div>
           </section>
 
-          {/* 05 · Our Story (Card Swipe Deck Animation) */}
+          {/* 05 · Our Story (Left/Right Tap & Swipe Card Deck) */}
           <section className="pg sty" data-t="Our Story" id="story">
             <div className="tex" data-par=".15" />
             <div className="si">
-              <div className="k rv">{t('sk')}</div>
+              <div className="k rv">
+                <AnimatedWords text={t('sk')} variant="letter-track" baseDelay={0.06} />
+              </div>
               <h2 className="hh rv" style={cssVarDelay(1)}>
-                {t('sh')}
+                <AnimatedWords text={t('sh')} variant="drop-cascade" baseDelay={0.14} />
               </h2>
               <p className="pp rv" style={cssVarDelay(2)}>
-                {t('sp')}
+                <AnimatedWords text={t('sp')} variant="petal-float" baseDelay={0.22} />
               </p>
             </div>
 
             <div className="deck-wrap rv" style={cssVarDelay(2)}>
-              <div className="deck-stage">
+              <div
+                ref={deckStageRef}
+                className={`deck-stage${storyTapSide ? ` tap-${storyTapSide}` : ''}`}
+                tabIndex={0}
+                role="region"
+                aria-label="Story chapters — tap left or right side to turn"
+                onKeyDown={onDeckKeyDown}
+                onPointerMove={onDeckPointerMove}
+                onPointerLeave={onDeckPointerLeave}
+              >
                 {WEDDING_CONFIG.story.map((s, i) => {
                   const rel = (i - storyIdx + totalStories) % totalStories;
                   let stateClass = 'back-hidden';
@@ -940,7 +1676,7 @@ export default function App() {
 
                   const flyClass =
                     rel === 0 && flyingDir ? (flyingDir === 'left' ? 'fly-left' : 'fly-right') : '';
-                  const dragStyle: CSSProperties | undefined =
+                  const cardMotionStyle: CSSProperties | undefined =
                     rel === 0 && isDraggingCard
                       ? {
                           transform: `translate3d(${dragX}px, ${Math.abs(dragX) * -0.05}px, 0) rotate(${(dragX * 0.045).toFixed(2)}deg)`,
@@ -950,28 +1686,75 @@ export default function App() {
                   return (
                     <article
                       key={s[1]}
+                      ref={rel === 0 ? frontCardRef : undefined}
                       className={`swipe-card ${stateClass} ${isDraggingCard && rel === 0 ? 'dragging' : ''} ${flyClass}`.trim()}
-                      style={dragStyle}
+                      style={cardMotionStyle}
                       onPointerDown={rel === 0 ? onCardPointerDown : undefined}
                       onPointerMove={rel === 0 ? onCardPointerMove : undefined}
                       onPointerUp={rel === 0 ? onCardPointerEnd : undefined}
                       onPointerCancel={rel === 0 ? onCardPointerEnd : undefined}
                     >
-                      <div className="ph">
-                        <i
-                          className="im"
-                          style={
-                            s[5]
-                              ? { backgroundImage: `url("${s[5]}")`, backgroundSize: 'cover', backgroundPosition: 'center' }
-                              : cropStyle(s[0], 0.8)
-                          }
-                        />
+                      <div className="swipe-frame-art" aria-hidden="true" />
+                      <div className="swipe-card-inner">
+                        <div className="story-arch-kicker">
+                          <div className="no">
+                            {rel === 0 ? (
+                              <AnimatedWords
+                                key={`st-no-${i}-${storyIdx}-${lang}`}
+                                text={`${String(i + 1).padStart(2, '0')} / ${String(totalStories).padStart(2, '0')} · ${lang === 'hi' ? s[4] : s[3]}`}
+                                variant="letter-track"
+                                immediate
+                              />
+                            ) : (
+                              `${String(i + 1).padStart(2, '0')} / ${String(totalStories).padStart(2, '0')} · ${lang === 'hi' ? s[4] : s[3]}`
+                            )}
+                          </div>
+                          <span className="story-arch-sep" aria-hidden="true">✦</span>
+                        </div>
+                        <div className={`ph${rel === 0 ? ' story-ph-live' : ''}`}>
+                          <i
+                            key={rel === 0 ? `st-img-${i}-${storyIdx}` : `st-img-${i}`}
+                            className="im"
+                            style={
+                              s[7]
+                                ? { backgroundImage: `url("${s[7]}")`, backgroundSize: 'cover', backgroundPosition: 'center 28%' }
+                                : cropStyle(s[0], 0.8)
+                            }
+                          />
+                        </div>
+                        <div className="swipe-text-zone">
+                          <h3>
+                            {rel === 0 ? (
+                              <AnimatedWords
+                                key={`st-h-${i}-${storyIdx}-${lang}`}
+                                text={lang === 'hi' ? s[2] : s[1]}
+                                variant={STORY_TITLE_VARIANTS[i % STORY_TITLE_VARIANTS.length]}
+                                immediate
+                                baseDelay={0.04}
+                              />
+                            ) : lang === 'hi' ? (
+                              s[2]
+                            ) : (
+                              s[1]
+                            )}
+                          </h3>
+                          <p>
+                            {rel === 0 ? (
+                              <AnimatedWords
+                                key={`st-p-${i}-${storyIdx}-${lang}`}
+                                text={lang === 'hi' ? s[6] : s[5]}
+                                variant={STORY_BODY_VARIANTS[i % STORY_BODY_VARIANTS.length]}
+                                immediate
+                                baseDelay={0.12}
+                              />
+                            ) : lang === 'hi' ? (
+                              s[6]
+                            ) : (
+                              s[5]
+                            )}
+                          </p>
+                        </div>
                       </div>
-                      <div className="no">
-                        {String(i + 1).padStart(2, '0')} / {String(totalStories).padStart(2, '0')} · {s[3]}
-                      </div>
-                      <h3>{lang === 'hi' ? s[2] : s[1]}</h3>
-                      <p>{s[4]}</p>
                     </article>
                   );
                 })}
@@ -980,11 +1763,11 @@ export default function App() {
               <div className="deck-controls">
                 <button
                   type="button"
-                  className="deck-btn"
-                  aria-label="Previous story card"
-                  onClick={() => triggerStorySwipe('right')}
+                  className="icon-nav-btn story-nav-btn left"
+                  aria-label={t('prevStory')}
+                  onClick={() => triggerStorySwipe('right', undefined, 'left')}
                 >
-                  ←
+                  <img src="/assets/aistudio/image_d23d7096.png" alt="" aria-hidden="true" />
                 </button>
                 <div className="deck-dots" aria-label="Story chapters">
                   {WEDDING_CONFIG.story.map((s, idx) => (
@@ -999,57 +1782,118 @@ export default function App() {
                 </div>
                 <button
                   type="button"
-                  className="deck-btn"
-                  aria-label="Next story card"
-                  onClick={() => triggerStorySwipe('left')}
+                  className="icon-nav-btn story-nav-btn right"
+                  aria-label={t('nextStory')}
+                  onClick={() => triggerStorySwipe('left', undefined, 'right')}
                 >
-                  →
+                  <img src="/assets/aistudio/image_d23d7096.png" alt="" aria-hidden="true" />
                 </button>
               </div>
               <div className="k">{t('swipeHint')}</div>
             </div>
           </section>
 
-          {/* 06 · The Celebrations */}
+          {/* 06 · The Celebrations (Tilak to Bidaai · Alternating Date Slides + Mid-Date Interactive Sound Motifs) */}
           <section className="pg evp" data-t="The Celebrations" id="events">
             <div className="evp-bg" />
             <div className="un" />
             <div className="ei">
-              <div className="k rv">{t('ek')}</div>
+              <div className="k rv">
+                <AnimatedWords text={t('ek')} variant="letter-track" baseDelay={0.06} />
+              </div>
               <h2 className="hh rv" style={cssVarDelay(1)}>
-                {t('eh')}
+                <AnimatedWords text={t('eh')} variant="split-wing" baseDelay={0.12} />
               </h2>
               <p className="pp rv" style={cssVarDelay(2)}>
-                {t('ep')}
+                <AnimatedWords text={t('ep')} variant="petal-float" baseDelay={0.2} />
               </p>
             </div>
-            <div className="events-list">
-              {WEDDING_CONFIG.events.map((ev) => {
+            <div
+              ref={eventsListRef}
+              className="events-list"
+              onPointerMove={handleEventsPointerMove}
+              onPointerLeave={handleEventsPointerLeave}
+            >
+              <div className="ev-spine" aria-hidden="true">
+                <div className="ev-spine-white" />
+                <div className="ev-spine-gold" />
+                <span className="ev-cursor-orb" />
+              </div>
+              {WEDDING_CONFIG.events.map((ev, evIdx) => {
                 const d = new Date(`${ymdOffset(ev.o)}T00:00:00Z`);
-                const dateLabel = d.toLocaleDateString('en-IN', {
+                const dateLabel = d.toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
                   weekday: 'short',
                   month: 'short',
                   timeZone: 'UTC',
                 });
+                const isLeftSide = evIdx % 2 === 0;
+                const slideDir = isLeftSide ? 'from-left ec-side-left' : 'from-right ec-side-right';
+                const isSelectedEv = activeEventIdx === evIdx;
+                const midMotif = MID_DATE_MOTIFS[evIdx];
                 return (
-                  <article key={ev.en} className="ec rv">
-                    <div className="ec-head">
-                      <div className="d">{String(d.getUTCDate()).padStart(2, '0')}</div>
-                      <div className="m">
-                        {dateLabel} · {formatTime12(ev.t)}
+                  <Fragment key={ev.en}>
+                    <article
+                      className={`ec ${slideDir}${isSelectedEv ? ' ec-tapped' : ''}`}
+                      onClick={() => {
+                        setActiveEventIdx((prev) => (prev === evIdx ? null : evIdx));
+                        playTone(440 + evIdx * 55, 0.05, 0.55);
+                      }}
+                    >
+                      <div className="ec-head">
+                        <div className="d">{String(d.getUTCDate()).padStart(2, '0')}</div>
+                        <div className="m">
+                          <AnimatedWords
+                            key={`ev-m-${ev.en}-${lang}`}
+                            text={`${dateLabel} · ${formatTime12(ev.t)}`}
+                            variant="letter-track"
+                            baseDelay={0.08}
+                          />
+                        </div>
                       </div>
-                    </div>
-                    <h3>{lang === 'hi' ? ev.hi : ev.en}</h3>
-                    <p className="pp">{ev.x}</p>
-                    <div className="lk">
-                      <a href={gcalLink(ev.en, ev.o, ev.t, ev.d)} target="_blank" rel="noopener noreferrer">
-                        {t('cal')}
-                      </a>
-                      <a href={WEDDING_CONFIG.map} target="_blank" rel="noopener noreferrer">
-                        {t('map')}
-                      </a>
-                    </div>
-                  </article>
+                      <h3>
+                        <AnimatedWords
+                          key={`ev-h-${ev.en}-${lang}`}
+                          text={lang === 'hi' ? ev.hi : ev.en}
+                          variant="unfold-3d"
+                          baseDelay={0.12}
+                        />
+                      </h3>
+                      <p className="pp">
+                        <AnimatedWords
+                          key={`ev-p-${ev.en}-${lang}`}
+                          text={lang === 'hi' ? ev.xHi : ev.x}
+                          variant="petal-float"
+                          baseDelay={0.18}
+                        />
+                      </p>
+                      <div className="lk" onClick={(e) => e.stopPropagation()}>
+                        <a href={gcalLink(ev.en, ev.o, ev.t, ev.d)} target="_blank" rel="noopener noreferrer">
+                          {t('cal')}
+                        </a>
+                        <a href={WEDDING_CONFIG.map} target="_blank" rel="noopener noreferrer">
+                          {t('map')}
+                        </a>
+                      </div>
+                    </article>
+
+                    {midMotif && (
+                      <div className="ec-mid-motif">
+                        <span className="ec-mid-line" aria-hidden="true" />
+                        <button
+                          key={`${midMotif.id}-${motifPulse[midMotif.id] || 0}`}
+                          type="button"
+                          className={`mid-motif-btn motif-${midMotif.id}${(motifPulse[midMotif.id] || 0) > 0 ? ' is-ringing' : ''}`}
+                          aria-label={lang === 'hi' ? midMotif.labelHi : midMotif.labelEn}
+                          onPointerEnter={() => playMotifSound(midMotif.id)}
+                          onClick={() => playMotifSound(midMotif.id)}
+                        >
+                          <span className="mid-motif-ripple" aria-hidden="true" />
+                          <img src={midMotif.img} alt={lang === 'hi' ? midMotif.labelHi : midMotif.labelEn} />
+                        </button>
+                        <span className="ec-mid-line" aria-hidden="true" />
+                      </div>
+                    )}
+                  </Fragment>
                 );
               })}
             </div>
@@ -1065,18 +1909,44 @@ export default function App() {
                 onPointerLeave={onCulPointerLeave}
               >
                 <div className="cul-header">
-                  <div className="k rv">{t('ck2')}</div>
+                  <div className="k rv">
+                    <AnimatedWords text={t('ck2')} variant="letter-track" baseDelay={0.06} />
+                  </div>
                   <h2 className="hh rv" style={cssVarDelay(1)}>
-                    {t('ch2')}
+                    <AnimatedWords text={t('ch2')} variant="split-wing" baseDelay={0.14} />
                   </h2>
                   <p className="pp rv" style={cssVarDelay(2)}>
-                    {t('cp2')}
+                    <AnimatedWords text={t('cp2')} variant="petal-float" baseDelay={0.22} />
                   </p>
-                  <div className="cul-pan-bar">
-                    <span>{t('cultHint')}</span>
-                    <div className="cul-pan-meter">
-                      <i ref={culMeterRef} />
+                  <div className="cul-controls">
+                    <button
+                      type="button"
+                      className="icon-nav-btn cul-nav-btn left"
+                      aria-label={t('panLeft')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        stepCulPan(-1);
+                      }}
+                    >
+                      <img src="/assets/aistudio/image_2511e818.png" alt="" aria-hidden="true" />
+                    </button>
+                    <div className="cul-pan-bar">
+                      <span>{t('cultHint')}</span>
+                      <div className="cul-pan-meter">
+                        <i ref={culMeterRef} />
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      className="icon-nav-btn cul-nav-btn right"
+                      aria-label={t('panRight')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        stepCulPan(1);
+                      }}
+                    >
+                      <img src="/assets/aistudio/image_2511e818.png" alt="" aria-hidden="true" />
+                    </button>
                   </div>
                 </div>
 
@@ -1089,17 +1959,39 @@ export default function App() {
                           backgroundPosition: 'center',
                         }
                       : item.crop
-                        ? cropStyle(item.crop, item.round ? 1 : 0.9)
+                        ? cropStyle(item.crop, 0.9)
                         : {};
 
                     return (
                       <article key={item.id} className="cu rv" style={cssVarDelay(i % 3)}>
-                        <div className={`ph${item.round ? ' rd' : ''}`}>
-                          <i className="im" style={bgStyle} />
+                        <div className="cu-frame-wrap">
+                          <div className="cu-paper-bg" aria-hidden="true" />
+                          <div className="cu-gold-frame" aria-hidden="true" />
+                          <div className="cu-safe-inner">
+                            <div className="ph">
+                              <i className="im" style={bgStyle} />
+                            </div>
+                            <div className="cu-text-body">
+                              <div className="no">0{i + 1}</div>
+                              <h3>
+                                <AnimatedWords
+                                  key={`cu-h-${item.id}-${lang}`}
+                                  text={lang === 'hi' ? item.hi : item.en}
+                                  variant="curtain-up"
+                                  baseDelay={0.08}
+                                />
+                              </h3>
+                              <p>
+                                <AnimatedWords
+                                  key={`cu-p-${item.id}-${lang}`}
+                                  text={lang === 'hi' ? item.descHi : item.desc}
+                                  variant="petal-float"
+                                  baseDelay={0.14}
+                                />
+                              </p>
+                            </div>
+                          </div>
                         </div>
-                        <div className="no">0{i + 1}</div>
-                        <h3>{lang === 'hi' ? item.hi : item.en}</h3>
-                        <p>{item.desc}</p>
                       </article>
                     );
                   })}
@@ -1108,10 +2000,29 @@ export default function App() {
             </div>
           </section>
 
-          {/* 09 · Venue */}
-          <section className="pg ven" data-t="Venue">
+          {/* 09 · Venue (Rajasthani Paisley Background + Unified Golden Tap Animation + Interactive Wind-Sway Feather Footer) */}
+          <section
+            className="pg ven"
+            data-t="Venue"
+            onPointerMove={handleVenuePointerMove}
+            onPointerLeave={handleVenuePointerLeave}
+          >
+            <div className="ven-bg" aria-hidden="true" />
+            <div className="un" aria-hidden="true" />
             <div className="ven-inner">
-              <div className="vm rv">
+              <div
+                className={`vm rv${venueAnimActive.map ? ' ven-tap-same' : ''}${activeVenuePart === 'map' ? ' ven-active' : ''}`}
+                role="button"
+                tabIndex={0}
+                aria-label="Tap route map to animate"
+                onClick={() => triggerVenuePart('map', 523)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    triggerVenuePart('map', 523);
+                  }
+                }}
+              >
                 <svg viewBox="0 0 400 290" role="img" aria-label="Route map to the venue">
                   <rect width="400" height="290" fill="#f1e3d3" />
                   <path
@@ -1148,56 +2059,87 @@ export default function App() {
                   </circle>
                   <circle cx="348" cy="52" r="5" fill="#5a1f35" />
                   <g fontFamily="Jost,sans-serif" fontSize="8.5" letterSpacing="1.6" fill="#5a1f35">
-                    <text x="44" y="276">STATION</text>
-                    <text x="244" y="44">WEDDING VENUE</text>
-                    <text x="360" y="20">N ↑</text>
+                    <text x="44" y="276">{t('mapStation')}</text>
+                    <text x="244" y="44">{t('mapVenue')}</text>
+                    <text x="360" y="20">{t('mapNorth')}</text>
                   </g>
                 </svg>
               </div>
               <div className="vi">
-                <div className="k rv">{t('vk')}</div>
-                <h2 className="hh rv" style={cssVarDelay(1)}>
-                  {t('vh')}
-                </h2>
-                <p className="pp rv" style={cssVarDelay(2)}>
-                  {WEDDING_CONFIG.venue}
-                </p>
+                <button
+                  type="button"
+                  className={`ven-head-btn${venueAnimActive.gather ? ' ven-tap-same' : ''}${activeVenuePart === 'gather' ? ' ven-active' : ''}`}
+                  onClick={() => triggerVenuePart('gather', 587)}
+                >
+                  <div className="k rv">
+                    <AnimatedWords text={t('vk')} variant="letter-track" baseDelay={0.06} />
+                  </div>
+                  <h2 className="hh rv" style={cssVarDelay(1)}>
+                    <AnimatedWords text={t('vh')} variant="unfold-3d" baseDelay={0.12} />
+                  </h2>
+                  <p className="pp rv" style={cssVarDelay(2)}>
+                    <AnimatedWords key={`ven-addr-${lang}`} text={venueLabel} variant="petal-float" baseDelay={0.2} />
+                  </p>
+                </button>
                 <div className="ig rv" style={cssVarDelay(3)}>
-                  <div>
-                    <b>{t('stay')}</b>
-                    <span>{t('stayt')}</span>
-                  </div>
-                  <div>
-                    <b>{t('park')}</b>
-                    <span>{t('parkt')}</span>
-                  </div>
-                  <div>
-                    <b>{t('trav')}</b>
-                    <span>{t('travt')}</span>
-                  </div>
-                  <div>
-                    <b>{t('att')}</b>
-                    <span>{t('attt')}</span>
-                  </div>
+                  {(
+                    [
+                      { part: 'stay' as const, label: t('stay'), copy: t('stayt'), freq: 659 },
+                      { part: 'park' as const, label: t('park'), copy: t('parkt'), freq: 698 },
+                      { part: 'trav' as const, label: t('trav'), copy: t('travt'), freq: 784 },
+                      { part: 'att' as const, label: t('att'), copy: t('attt'), freq: 880 },
+                    ] as const
+                  ).map((card) => (
+                    <button
+                      key={card.part}
+                      type="button"
+                      className={`ig-card${venueAnimActive[card.part] ? ' ven-tap-same' : ''}${activeVenuePart === card.part ? ' ven-active' : ''}`}
+                      onClick={() => triggerVenuePart(card.part, card.freq)}
+                    >
+                      <b>{card.label}</b>
+                      <span>{card.copy}</span>
+                    </button>
+                  ))}
                 </div>
-                <div className="row rv" style={{ ...cssVarDelay(4), justifyContent: 'flex-start' }}>
+                <div className="ven-actions rv" style={cssVarDelay(4)}>
                   <a className="btn" href={WEDDING_CONFIG.map} target="_blank" rel="noopener noreferrer">
                     {t('map')}
                   </a>
+                  <span className="k ven-tap-hint">{t('venueTapHint')}</span>
                 </div>
               </div>
             </div>
+            <footer ref={venFooterRef} className="ven-footer rv" style={cssVarDelay(2)}>
+              <span className="ven-footer-rule" aria-hidden="true" />
+              <button
+                ref={venFeatherRef}
+                type="button"
+                className="ven-feather-btn"
+                aria-label="Gentle peacock feather breeze"
+                onClick={triggerFeatherBreezeBurst}
+              >
+                <span className="ven-breeze-wave" aria-hidden="true" />
+                <img
+                  ref={featherImgRef}
+                  src="/assets/aistudio/image_de890475.png"
+                  alt="Peacock feather crest"
+                />
+              </button>
+              <span className="ven-footer-rule" aria-hidden="true" />
+            </footer>
           </section>
 
           {/* 09 · Moments from our Sagai (3D Keepsake Book Flip Album) */}
           <section className="pg gal" data-t="Gallery" id="gallery">
             <div className="gal-head">
-              <div className="k rv">{t('gk')}</div>
+              <div className="k rv">
+                <AnimatedWords text={t('gk')} variant="letter-track" baseDelay={0.06} />
+              </div>
               <h2 className="hh rv" style={cssVarDelay(1)}>
-                {t('gh')}
+                <AnimatedWords text={t('gh')} variant="unfold-3d" baseDelay={0.14} />
               </h2>
               <p className="pp rv" style={cssVarDelay(2)}>
-                {t('gp')}
+                <AnimatedWords text={t('gp')} variant="petal-float" baseDelay={0.22} />
               </p>
             </div>
 
@@ -1277,9 +2219,25 @@ export default function App() {
                               {String(idx + 2).padStart(2, '0')} / {String(totalBookPhotos).padStart(2, '0')} ·{' '}
                               {nextItem.date}
                             </div>
-                            <h3>{lang === 'hi' ? nextItem.hi : nextItem.en}</h3>
+                            <h3>
+                              <AnimatedWords
+                                key={`gal-h-${idx + 1}-${bookPage}-${lang}`}
+                                text={lang === 'hi' ? nextItem.hi : nextItem.en}
+                                variant="gold-sweep"
+                                immediate
+                                baseDelay={0.08}
+                              />
+                            </h3>
                             <div className="book-story-seal" />
-                            <p>{lang === 'hi' ? nextItem.captionHi : nextItem.captionEn}</p>
+                            <p>
+                              <AnimatedWords
+                                key={`gal-p-${idx + 1}-${bookPage}-${lang}`}
+                                text={lang === 'hi' ? nextItem.captionHi : nextItem.captionEn}
+                                variant="petal-float"
+                                immediate
+                                baseDelay={0.15}
+                              />
+                            </p>
                           </div>
                         </div>
                       </div>
@@ -1329,15 +2287,6 @@ export default function App() {
               )}
 
               <div className="gal-nav">
-                <button
-                  type="button"
-                  className="deck-btn"
-                  aria-label="Previous page"
-                  disabled={bookPage === 0}
-                  onClick={() => flipBookTo(bookPage - 1)}
-                >
-                  ←
-                </button>
                 <div className="deck-dots" aria-label="Album pages">
                   {WEDDING_CONFIG.gallery.map((item, idx) => (
                     <button
@@ -1349,21 +2298,12 @@ export default function App() {
                     />
                   ))}
                 </div>
-                <button
-                  type="button"
-                  className="deck-btn"
-                  aria-label="Next page"
-                  disabled={bookPage === totalBookPhotos - 1}
-                  onClick={() => flipBookTo(bookPage + 1)}
-                >
-                  →
-                </button>
               </div>
               <div className="k">{t('flipHint')}</div>
             </div>
           </section>
 
-          {/* 11 · Blessings Wall (Input Text Box Design + Rajasthani Namaste + Left-to-Right Marquee) */}
+          {/* 11 · Blessings Wall (Input Text Box Design + Left-to-Right Marquee + Full-Frame Pavilion Art) */}
           <section className="pg bl" data-t="Blessings" onClick={() => focusedTile && setFocusedTile(null)}>
             <div className="bgl" />
             <div className="un" />
@@ -1371,8 +2311,12 @@ export default function App() {
             <div className="bt" onClick={(e) => e.stopPropagation()}>
               <div className="bl-open-compose rv" style={cssVarDelay(1)}>
                 <div className="bl-compose-head">
-                  <div className="k">{t('bk')}</div>
-                  <h2 className="hh">{t('bh')}</h2>
+                  <div className="k">
+                    <AnimatedWords text={t('bk')} variant="letter-track" baseDelay={0.06} />
+                  </div>
+                  <h2 className="hh">
+                    <AnimatedWords text={t('bh')} variant="curtain-up" baseDelay={0.14} />
+                  </h2>
                 </div>
 
                 {wishStage !== 'idle' && pendingWish ? (
@@ -1487,9 +2431,11 @@ export default function App() {
                       <span className="rsvp-char-hint">{t('khammaTapHint')}</span>
                     </button>
                   )}
-                  <div className="k rv">{t('rk')}</div>
+                  <div className="k rv">
+                    <AnimatedWords text={t('rk')} variant="letter-track" baseDelay={0.06} />
+                  </div>
                   <h2 className="hh rv" style={cssVarDelay(1)}>
-                    {t('rh')}
+                    <AnimatedWords text={t('rh')} variant="unfold-3d" baseDelay={0.14} />
                   </h2>
 
                   {savedRsvp ? (
@@ -1628,10 +2574,10 @@ export default function App() {
                             <label htmlFor="rf2">{t('fd')}</label>
                             <select id="rf2" value={rsvpFood} onChange={(e) => setRsvpFood(e.target.value)}>
                               <option value="Jain / Sattvik (no onion, no garlic)">
-                                Jain / Sattvik (no onion, no garlic)
+                                {t('foodStd')}
                               </option>
                               <option value="Strict Jain (no root vegetables)">
-                                Strict Jain (no root vegetables)
+                                {t('foodStrict')}
                               </option>
                             </select>
                           </div>
@@ -1667,31 +2613,58 @@ export default function App() {
             </div>
           </section>
 
-          {/* 13 · Dhanyavaad Closing */}
+          {/* 13 · Dhanyavaad Closing (Royal Wedding Card Typography Finale) */}
           <section className="pg end" data-t="Dhanyavaad">
             <div className="pg-stage dark-glow">
               <div className="folio">
                 <div className="bgl" />
                 <div className="un" />
                 <div className="ez">
-                  <div className="k rv">{t('zk')}</div>
-                  <div className="sg">
-                    {groomName} &amp; {brideName}
+                  <div className="end-wedding-copy">
+                    <div className="end-auspicious dv rv">
+                      <AnimatedWords text={t('endBlessingHeader')} variant="gold-sweep" baseDelay={0.04} />
+                    </div>
+                    <div className="end-kicker rv" style={cssVarDelay(1)}>
+                      <AnimatedWords text={t('zk')} variant="letter-track" baseDelay={0.1} />
+                    </div>
+                    <div className="end-ornament rv" style={cssVarDelay(1)} aria-hidden="true">
+                      <span />
+                      <i>✦</i>
+                      <span />
+                    </div>
+                    <div className="end-couple sg">
+                      <span className="end-name">
+                        <AnimatedWords text={groomName} variant="gold-sweep" baseDelay={0.16} />
+                      </span>
+                      <em className="end-amp">&amp;</em>
+                      <span className="end-name">
+                        <AnimatedWords text={brideName} variant="gold-sweep" baseDelay={0.24} />
+                      </span>
+                    </div>
+                    <div className="end-meta rv" style={cssVarDelay(2)}>
+                      <span>{WED_DAY} · {wedMonthLabel} · {WED_YEAR}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{cityLabel}</span>
+                    </div>
+                    <p className="end-verse pp rv" style={cssVarDelay(2)}>
+                      <AnimatedWords text={t('zp')} variant="petal-float" baseDelay={0.28} />
+                    </p>
+                    <p className="end-hosts rv" style={cssVarDelay(3)}>
+                      <AnimatedWords text={t('endHostLine')} variant="curtain-up" baseDelay={0.34} />
+                    </p>
+                    <div className="end-salute dv rv" style={cssVarDelay(3)}>
+                      <AnimatedWords text="जय जिनेन्द्र · धन्यवाद" variant="curtain-up" baseDelay={0.4} />
+                    </div>
+                    <div className="end-cta rv" style={cssVarDelay(4)}>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })}
+                      >
+                        {t('tp')}
+                      </button>
+                    </div>
                   </div>
-                  <p className="pp rv" style={{ ...cssVarDelay(1), textAlign: 'center' }}>
-                    {t('zp')}
-                  </p>
-                  <div className="dv rv" style={{ ...cssVarDelay(2), fontSize: 'calc(var(--c) * 6)' }}>
-                    जय जिनेन्द्र · धन्यवाद
-                  </div>
-                  <button
-                    type="button"
-                    className="btn rv"
-                    style={cssVarDelay(3)}
-                    onClick={() => window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })}
-                  >
-                    {t('tp')}
-                  </button>
                 </div>
               </div>
             </div>
