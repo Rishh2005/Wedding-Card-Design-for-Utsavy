@@ -1,4 +1,5 @@
 import { Fragment, memo, useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent } from 'react';
+import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Feather, Flower2, MapPin, Sun } from 'lucide-react';
 import {
   TRANSLATIONS,
   WEDDING_CONFIG,
@@ -38,17 +39,105 @@ const STORY_BODY_VARIANTS: WordAnimVariant[] = ['curtain-up', 'petal-float', 'le
 
 const MID_DATE_MOTIFS: Record<
   number,
-  { id: MotifSoundId; img: string; labelEn: string; labelHi: string }
+  {
+    id: MotifSoundId;
+    img: string;
+    labelEn: string;
+    labelHi: string;
+    dayEn: string;
+    dayHi: string;
+    cueEn: string;
+    cueHi: string;
+  }
 > = {
-  0: { id: 'jharokha', img: '/assets/aistudio/image_67db5b89.png', labelEn: 'Jharokha window chimes', labelHi: 'झरोखा घंटियाँ' },
-  1: { id: 'floral', img: '/assets/aistudio/image_5b8e82e3.png', labelEn: 'Rajasthani floral breeze chimes', labelHi: 'पुष्प गुच्छ मधुर ध्वनि' },
-  2: { id: 'camel', img: '/assets/aistudio/image_35189bfe.png', labelEn: 'Royal camel caravan bells', labelHi: 'ऊँट कारवाँ घुँघरू' },
-  3: { id: 'mandala', img: '/assets/aistudio/image_0af17952.png', labelEn: 'Lotus mandala ghungroo', labelHi: 'कमल घुँघरू' },
-  4: { id: 'dhol', img: '/assets/aistudio/image_c6ab2e2a.png', labelEn: 'Rajasthani dhol beats', labelHi: 'राजस्थानी ढोल' },
-  5: { id: 'palace', img: '/assets/aistudio/image_1b7c6c2a.png', labelEn: 'Royal mandap gate bells', labelHi: 'मंडप द्वार नाद' },
-  6: { id: 'hands', img: '/assets/aistudio/image_f883dce6.png', labelEn: 'Sacred union santoor chord', labelHi: 'पाणिग्रहण संतूर नाद' },
-  7: { id: 'mojari', img: '/assets/aistudio/image_9432f098.png', labelEn: 'Bidaai mojari footsteps', labelHi: 'बिदाई पगध्वनि' },
+  0: {
+    id: 'jharokha',
+    img: '/assets/aistudio/image_67db5b89.png',
+    labelEn: 'Jharokha window chimes',
+    labelHi: 'झरोखा घंटियाँ',
+    dayEn: 'Day I · Morning',
+    dayHi: 'प्रथम दिवस · प्रातः',
+    cueEn: 'Saffron & Ivory Silk · Palace Courtyard',
+    cueHi: 'केसरिया व क्रीम रेशम · हवेली आँगन',
+  },
+  1: {
+    id: 'floral',
+    img: '/assets/aistudio/image_5b8e82e3.png',
+    labelEn: 'Floral breeze chimes',
+    labelHi: 'पुष्प मधुर ध्वनि',
+    dayEn: 'Day II · Afternoon',
+    dayHi: 'द्वितीय दिवस · दोपहर',
+    cueEn: 'Emerald & Rose Bandhani · Garden Lawn',
+    cueHi: 'हरा व गुलाबी बांधनी · हवेली बाग',
+  },
+  2: {
+    id: 'camel',
+    img: '/assets/aistudio/image_35189bfe.png',
+    labelEn: 'Caravan ghungroo bells',
+    labelHi: 'कारवाँ घुँघरू नाद',
+    dayEn: 'Day III · Morning',
+    dayHi: 'तृतीय दिवस · प्रातः',
+    cueEn: 'Marigold Yellow · Courtyard Ritual',
+    cueHi: 'गेंदा पीला · मंगल हल्दी रस्म',
+  },
+  3: {
+    id: 'mandala',
+    img: '/assets/aistudio/image_0af17952.png',
+    labelEn: 'Lotus mandala chime',
+    labelHi: 'कमल मंडल घुँघरू',
+    dayEn: 'Day III · Afternoon',
+    dayHi: 'तृतीय दिवस · दोपहर',
+    cueEn: 'Heritage Brocade · Maternal Blessings',
+    cueHi: 'पारंपरिक जरी · ननिहाल स्वागत',
+  },
+  4: {
+    id: 'dhol',
+    img: '/assets/aistudio/image_c6ab2e2a.png',
+    labelEn: 'Rajasthani dhol beats',
+    labelHi: 'राजस्थानी ढोल थाप',
+    dayEn: 'Day III · Evening',
+    dayHi: 'तृतीय दिवस · संध्या',
+    cueEn: 'Royal Jewel Tones · Lantern Courtyard',
+    cueHi: 'शाही रंग · दीप आँगन नृत्य',
+  },
+  5: {
+    id: 'palace',
+    img: '/assets/aistudio/image_1b7c6c2a.png',
+    labelEn: 'Mandap gate bells',
+    labelHi: 'मंडप द्वार नाद',
+    dayEn: 'Day IV · Morning',
+    dayHi: 'चतुर्थ दिवस · प्रातः',
+    cueEn: 'Safa & Ivory Achkan · Royal Procession',
+    cueHi: 'साफ़ा व शाही अचकन · मुख्य द्वार',
+  },
+  6: {
+    id: 'hands',
+    img: '/assets/aistudio/image_f883dce6.png',
+    labelEn: 'Sacred santoor chord',
+    labelHi: 'पाणिग्रहण संतूर',
+    dayEn: 'Day IV · Muhurat',
+    dayHi: 'चतुर्थ दिवस · शुभ मुहूर्त',
+    cueEn: 'Crimson & Gold · Sacred Mandap',
+    cueHi: 'सिंदूरी व स्वर्ण · पावन मंडप',
+  },
+  7: {
+    id: 'mojari',
+    img: '/assets/aistudio/image_9432f098.png',
+    labelEn: 'Bidaai farewell chimes',
+    labelHi: 'बिदाई पगध्वनि',
+    dayEn: 'Day IV · Farewell',
+    dayHi: 'चतुर्थ दिवस · बिदाई',
+    cueEn: 'Velvet Shawls · Heartfelt Blessings',
+    cueHi: 'स्नेह आलिंगन · पावन बिदाई',
+  },
 };
+
+const EV_DAY_CHAPTERS = [
+  { offset: -3, numEn: 'Day I', numHi: 'दिवस १', dateEn: '18 Feb', dateHi: '१८ फ़रवरी', subEn: 'Shubh Aarambh', subHi: 'शुभ आरंभ' },
+  { offset: -2, numEn: 'Day II', numHi: 'दिवस २', dateEn: '19 Feb', dateHi: '१९ फ़रवरी', subEn: 'Mehendi Rang', subHi: 'मेहंदी रंग' },
+  { offset: -1, numEn: 'Day III', numHi: 'दिवस ३', dateEn: '20 Feb', dateHi: '२० फ़रवरी', subEn: 'Haldi & Sangeet', subHi: 'हल्दी व संगीत' },
+  { offset: 0, numEn: 'Day IV', numHi: 'दिवस ४', dateEn: '21 Feb', dateHi: '२१ फ़रवरी', subEn: 'Vivah & Bidaai', subHi: 'विवाह व बिदाई' },
+] as const;
 
 const WEDDING_DATE_UTC = new Date(`${WEDDING_CONFIG.date}T00:00:00Z`);
 const WEDDING_TARGET_MS = new Date(`${WEDDING_CONFIG.date}T${WEDDING_CONFIG.time}:00+05:30`).getTime();
@@ -210,9 +299,13 @@ export default function App() {
   const [wishMsg, setWishMsg] = useState('');
   const [pendingWish, setPendingWish] = useState<WishItem | null>(null);
   const [wishStage, setWishStage] = useState<'idle' | 'folding' | 'boxing' | 'flying'>('idle');
-  const [focusedTile, setFocusedTile] = useState<{ group: number; idx: number } | null>(null);
+  const [activeBlessingIdx, setActiveBlessingIdx] = useState<number | null>(null);
+  const [blPopupFlipped, setBlPopupFlipped] = useState(false);
   const [justArrived, setJustArrived] = useState(false);
   const wishTimersRef = useRef<number[]>([]);
+  const blSliderRef = useRef<HTMLDivElement | null>(null);
+  const blFlipTimerRef = useRef<number | null>(null);
+  const blDragRef = useRef<{ x: number; startScroll: number; moved: boolean } | null>(null);
 
   // RSVP state
   const [savedRsvp, setSavedRsvp] = useState<RsvpRecord | null>(() => {
@@ -235,7 +328,10 @@ export default function App() {
 
   const [activeFamIdx, setActiveFamIdx] = useState<number | null>(null);
   const [activeEventIdx, setActiveEventIdx] = useState<number | null>(null);
+  const [hoveredEventIdx, setHoveredEventIdx] = useState<number | null>(null);
+  const [activeEvDay, setActiveEvDay] = useState<number | null>(null);
   const [motifPulse, setMotifPulse] = useState<Partial<Record<MotifSoundId, number>>>({});
+  const suppressedHoverEventRef = useRef<number | null>(null);
 
   // Refs (non-rerendering high-frequency animation & pointer refs)
   const filmRef = useRef<HTMLElement | null>(null);
@@ -244,10 +340,10 @@ export default function App() {
   const frontCardRef = useRef<HTMLElement | null>(null);
   const pointerTargetRef = useRef<{ x: number; y: number; active: boolean }>({ x: 0, y: 0, active: false });
   const pointerCurrentRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const pointerLastWrittenRef = useRef<{ mx: number; my: number; sv: number }>({ mx: 99, my: 99, sv: 99 });
   const scrollVelTargetRef = useRef(0);
   const scrollVelCurrentRef = useRef(0);
   const lastVelScrollYRef = useRef(0);
+  const wakeFramesRef = useRef<(() => void) | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const motesRunningRef = useRef(false);
@@ -658,7 +754,7 @@ export default function App() {
     }
   };
 
-  // Floating gold motes particle loop (GPU-lightweight without expensive shadowBlur)
+  // Floating gold motes particle loop (batched 2-call 30fps GPU-friendly renderer)
   const startMotes = () => {
     if (reduceMotion || motesRunningRef.current) return;
     const cv = canvasRef.current;
@@ -672,38 +768,57 @@ export default function App() {
       cv.height = window.innerHeight;
     };
     resize();
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', resize, { passive: true });
 
-    let motes: Array<{ x: number; y: number; r: number; v: number; a: number; w: number }> = [];
+    const motes: Array<{ x: number; y: number; r: number; v: number; w: number }> = [];
     const spawn = () => ({
       x: Math.random() * cv.width,
       y: cv.height + 10,
-      r: 0.9 + Math.random() * 2.0,
-      v: 0.25 + Math.random() * 0.45,
-      a: 0.16 + Math.random() * 0.36,
+      r: 1.0 + Math.random() * 1.8,
+      v: 0.45 + Math.random() * 0.65,
       w: Math.random() * 6,
     });
 
-    const loop = () => {
-      if (!document.hidden) {
-        cx.clearRect(0, 0, cv.width, cv.height);
-        cx.fillStyle = '#f3d27a';
-        for (const m of motes) {
+    let lastDraw = 0;
+    const loop = (now: number) => {
+      if (!document.hidden && now - lastDraw >= 32) {
+        lastDraw = now;
+        const w = cv.width;
+        const h = cv.height;
+        cx.clearRect(0, 0, w, h);
+
+        for (let i = motes.length - 1; i >= 0; i--) {
+          const m = motes[i];
           m.y -= m.v;
-          m.w += 0.01;
-          m.x += Math.sin(m.w) * 0.28;
-          const alpha = m.a * Math.min(1, m.y / (cv.height * 0.4));
-          cx.globalAlpha = alpha * 0.22;
+          m.w += 0.02;
+          m.x += Math.sin(m.w) * 0.4;
+          if (m.y <= -10) {
+            motes[i] = motes[motes.length - 1];
+            motes.pop();
+          }
+        }
+        if (motes.length < 22 && Math.random() < 0.28) motes.push(spawn());
+
+        if (motes.length > 0) {
+          cx.fillStyle = '#f3d27a';
+          cx.globalAlpha = 0.14;
           cx.beginPath();
-          cx.arc(m.x, m.y, m.r * 2.2, 0, 6.29);
+          for (let i = 0; i < motes.length; i++) {
+            const m = motes[i];
+            cx.moveTo(m.x + m.r * 2.1, m.y);
+            cx.arc(m.x, m.y, m.r * 2.1, 0, 6.283);
+          }
           cx.fill();
-          cx.globalAlpha = alpha;
+
+          cx.globalAlpha = 0.48;
           cx.beginPath();
-          cx.arc(m.x, m.y, m.r, 0, 6.29);
+          for (let i = 0; i < motes.length; i++) {
+            const m = motes[i];
+            cx.moveTo(m.x + m.r, m.y);
+            cx.arc(m.x, m.y, m.r, 0, 6.283);
+          }
           cx.fill();
         }
-        motes = motes.filter((m) => m.y > -10);
-        if (motes.length < 30 && Math.random() < 0.18) motes.push(spawn());
       }
       requestAnimationFrame(loop);
     };
@@ -771,6 +886,7 @@ export default function App() {
       if (khammaTimerRef.current !== null) window.clearTimeout(khammaTimerRef.current);
       if (storyTapTimerRef.current !== null) window.clearTimeout(storyTapTimerRef.current);
       if (featherBurstTimerRef.current !== null) window.clearTimeout(featherBurstTimerRef.current);
+      if (blFlipTimerRef.current !== null) window.clearTimeout(blFlipTimerRef.current);
       mq.removeEventListener('change', onMq);
       window.removeEventListener('wheel', onManualCancel);
       window.removeEventListener('touchstart', onManualCancel);
@@ -784,77 +900,154 @@ export default function App() {
   }, [lang]);
 
   useEffect(() => {
-    if (!showThankPopup && focusedTile === null) return;
+    if (!showThankPopup && activeBlessingIdx === null) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setShowThankPopup(false);
-        setFocusedTile(null);
+        setActiveBlessingIdx(null);
+        setBlPopupFlipped(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showThankPopup, focusedTile]);
+  }, [showThankPopup, activeBlessingIdx]);
 
-  // Smooth 60fps RAF loop for Global Reactive Parallax + Scroll-Driven Gate Open/Close + Page 8 Horizontal Panorama
+  // On-demand 60fps RAF loop for visible-section tilt, scroll-driven Gate & Page 8 Horizontal Panorama (zero #film CSS var cascades, sleeps when idle)
   useEffect(() => {
-    const onGlobalPointerMove = (e: globalThis.PointerEvent) => {
-      if (e.pointerType === 'touch') return;
-      const w = Math.max(1, window.innerWidth);
-      const h = Math.max(1, window.innerHeight);
-      pointerTargetRef.current = {
-        x: Math.max(-1, Math.min(1, (e.clientX / w - 0.5) * 2)),
-        y: Math.max(-1, Math.min(1, (e.clientY / h - 0.5) * 2)),
-        active: true,
-      };
-    };
-
-    const onGlobalPointerLeave = () => {
-      pointerTargetRef.current.active = false;
-    };
-
-    window.addEventListener('pointermove', onGlobalPointerMove, { passive: true });
-    document.addEventListener('mouseleave', onGlobalPointerLeave);
+    const tiltRoot = filmRef.current;
+    const tiltTargets = tiltRoot
+      ? {
+          hzPg: tiltRoot.querySelector<HTMLElement>('.pg.hero'),
+          hz: tiltRoot.querySelector<HTMLElement>('.pg.hero .hz'),
+          famPg: tiltRoot.querySelector<HTMLElement>('.pg.fam'),
+          famBgl: tiltRoot.querySelector<HTMLElement>('.pg.fam .bgl'),
+          fm: tiltRoot.querySelector<HTMLElement>('.pg.fam .fm'),
+          waPg: tiltRoot.querySelector<HTMLElement>('.pg.wa'),
+          waBgl: tiltRoot.querySelector<HTMLElement>('.pg.wa .bgl'),
+          az: tiltRoot.querySelector<HTMLElement>('.pg.wa .az'),
+          galPg: tiltRoot.querySelector<HTMLElement>('.pg.gal'),
+          bookWrap: tiltRoot.querySelector<HTMLElement>('.pg.gal .book-wrap'),
+          venPg: tiltRoot.querySelector<HTMLElement>('.pg.ven'),
+          vi: tiltRoot.querySelector<HTMLElement>('.pg.ven .vi'),
+          rsPg: tiltRoot.querySelector<HTMLElement>('.pg.rs'),
+          rsBgl: tiltRoot.querySelector<HTMLElement>('.pg.rs .bgl'),
+          rf: tiltRoot.querySelector<HTMLElement>('.pg.rs .rf'),
+          endPg: tiltRoot.querySelector<HTMLElement>('.pg.end'),
+          ez: tiltRoot.querySelector<HTMLElement>('.pg.end .ez'),
+        }
+      : null;
 
     let raf = 0;
     let prevGate = -1;
     let prevCul = -1;
+
     const animateFrames = () => {
-      // 0. Pointer & Scroll-reactive CSS variables across ALL pages (writes ONLY when changing)
-      if (!reduceMotion && filmRef.current) {
+      raf = 0;
+      let needsNextFrame = false;
+
+      // 0. Pointer & Scroll-reactive GPU transforms ONLY on currently visible sections
+      if (!reduceMotion && tiltTargets) {
         const tgtX = pointerTargetRef.current.active ? pointerTargetRef.current.x : 0;
         const tgtY = pointerTargetRef.current.active ? pointerTargetRef.current.y : 0;
 
-        pointerCurrentRef.current.x += (tgtX - pointerCurrentRef.current.x) * 0.08;
-        pointerCurrentRef.current.y += (tgtY - pointerCurrentRef.current.y) * 0.08;
+        pointerCurrentRef.current.x += (tgtX - pointerCurrentRef.current.x) * 0.12;
+        pointerCurrentRef.current.y += (tgtY - pointerCurrentRef.current.y) * 0.12;
 
-        scrollVelTargetRef.current *= 0.85;
-        scrollVelCurrentRef.current += (scrollVelTargetRef.current - scrollVelCurrentRef.current) * 0.16;
+        scrollVelTargetRef.current *= 0.84;
+        scrollVelCurrentRef.current += (scrollVelTargetRef.current - scrollVelCurrentRef.current) * 0.2;
+
+        const dx = tgtX - pointerCurrentRef.current.x;
+        const dy = tgtY - pointerCurrentRef.current.y;
+        const velMag = Math.abs(scrollVelCurrentRef.current) + Math.abs(scrollVelTargetRef.current);
+
+        if (Math.abs(dx) > 0.002 || Math.abs(dy) > 0.002 || velMag > 0.004) {
+          needsNextFrame = true;
+        } else {
+          pointerCurrentRef.current.x = tgtX;
+          pointerCurrentRef.current.y = tgtY;
+          scrollVelTargetRef.current = 0;
+          scrollVelCurrentRef.current = 0;
+        }
 
         const mx = Math.abs(pointerCurrentRef.current.x) < 0.002 ? 0 : pointerCurrentRef.current.x;
         const my = Math.abs(pointerCurrentRef.current.y) < 0.002 ? 0 : pointerCurrentRef.current.y;
         const sv = Math.abs(scrollVelCurrentRef.current) < 0.002 ? 0 : scrollVelCurrentRef.current;
+        const hasTilt = mx !== 0 || my !== 0;
 
-        const last = pointerLastWrittenRef.current;
-        if (Math.abs(mx - last.mx) > 0.002 || Math.abs(my - last.my) > 0.002 || Math.abs(sv - last.sv) > 0.003) {
-          last.mx = mx;
-          last.my = my;
-          last.sv = sv;
-          const fs = filmRef.current.style;
-          fs.setProperty('--mx', mx.toFixed(3));
-          fs.setProperty('--my', my.toFixed(3));
-          fs.setProperty('--px', `${((mx * 0.5 + 0.5) * 100).toFixed(1)}%`);
-          fs.setProperty('--py', `${((my * 0.5 + 0.5) * 100).toFixed(1)}%`);
-          fs.setProperty('--sv', sv.toFixed(3));
+        if (tiltTargets.hz) {
+          tiltTargets.hz.style.transform =
+            tiltTargets.hzPg?.classList.contains('on') && hasTilt
+              ? `translate3d(${(mx * 9).toFixed(1)}px, calc(-50% + ${(my * 7).toFixed(1)}px), 0)`
+              : '';
+        }
+        if (tiltTargets.famPg?.classList.contains('on')) {
+          if (tiltTargets.famBgl) {
+            tiltTargets.famBgl.style.transform = hasTilt
+              ? `scale(1.06) translate3d(${(mx * -12).toFixed(1)}px, ${(my * -10).toFixed(1)}px, 0)`
+              : '';
+          }
+          if (tiltTargets.fm) {
+            tiltTargets.fm.style.transform =
+              hasTilt || sv !== 0
+                ? `perspective(1400px) rotateY(${(mx * 2.6).toFixed(2)}deg) rotateX(${(my * -2).toFixed(2)}deg) translate3d(0, ${(sv * -8).toFixed(1)}px, 0)`
+                : '';
+          }
+        }
+        if (tiltTargets.waPg?.classList.contains('on')) {
+          if (tiltTargets.waBgl) {
+            tiltTargets.waBgl.style.transform = hasTilt
+              ? `scale(1.02) translate3d(${(mx * -8).toFixed(1)}px, ${(my * -7).toFixed(1)}px, 0)`
+              : '';
+          }
+          if (tiltTargets.az) {
+            tiltTargets.az.style.transform = hasTilt
+              ? `perspective(1200px) rotateY(${(mx * 3.2).toFixed(2)}deg) rotateX(${(my * -2.6).toFixed(2)}deg)`
+              : '';
+          }
+        }
+        if (tiltTargets.bookWrap) {
+          const bookTarget = tiltTargets.bookWrap.querySelector<HTMLElement>('.book-spread, .book-single');
+          if (bookTarget) {
+            bookTarget.style.transform =
+              tiltTargets.galPg?.classList.contains('on') && hasTilt
+                ? `perspective(2200px) rotateY(${(mx * 4.5).toFixed(2)}deg) rotateX(${(my * -3.5).toFixed(2)}deg)`
+                : '';
+          }
+        }
+        if (tiltTargets.vi) {
+          tiltTargets.vi.style.transform =
+            tiltTargets.venPg?.classList.contains('on') && hasTilt
+              ? `perspective(1800px) rotateY(${(mx * 3.5).toFixed(2)}deg) rotateX(${(my * -2.5).toFixed(2)}deg)`
+              : '';
+        }
+        if (tiltTargets.rsBgl) {
+          tiltTargets.rsBgl.style.transform =
+            tiltTargets.rsPg?.classList.contains('on') && hasTilt
+              ? `translate3d(${(mx * 10).toFixed(1)}px, ${(my * -8).toFixed(1)}px, 0)`
+              : '';
+        }
+        if (tiltTargets.rf) {
+          tiltTargets.rf.style.transform =
+            tiltTargets.rsPg?.classList.contains('on') && hasTilt
+              ? `perspective(1400px) rotateY(${(mx * 2.2).toFixed(2)}deg) rotateX(${(my * -1.8).toFixed(2)}deg)`
+              : '';
+        }
+        if (tiltTargets.ez) {
+          tiltTargets.ez.style.transform =
+            tiltTargets.endPg?.classList.contains('on') && hasTilt
+              ? `perspective(1400px) rotateY(${(mx * 2.4).toFixed(2)}deg) rotateX(${(my * -2).toFixed(2)}deg)`
+              : '';
         }
       }
 
-      // 1. Scroll-driven Gate Open/Close animation (only writes DOM when gate progress changes)
+      // 1. Scroll-driven Gate Open/Close animation
       const gateTgt = gateTargetRef.current;
       const gateCur = reduceMotion
         ? gateTgt
-        : gateCurrentRef.current + (gateTgt - gateCurrentRef.current) * 0.1;
+        : gateCurrentRef.current + (gateTgt - gateCurrentRef.current) * 0.14;
       const p = Math.abs(gateTgt - gateCur) < 0.0008 ? gateTgt : gateCur;
       gateCurrentRef.current = p;
+      if (p !== gateTgt) needsNextFrame = true;
 
       if (Math.abs(p - prevGate) > 0.0005) {
         prevGate = p;
@@ -899,9 +1092,10 @@ export default function App() {
       const sticky = culStickyRef.current;
       if (track && sticky) {
         const tgt = culPanTargetRef.current;
-        const cur = reduceMotion ? tgt : culPanCurrentRef.current + (tgt - culPanCurrentRef.current) * 0.11;
+        const cur = reduceMotion ? tgt : culPanCurrentRef.current + (tgt - culPanCurrentRef.current) * 0.14;
         const nextCul = Math.abs(tgt - cur) < 0.001 ? tgt : cur;
         culPanCurrentRef.current = nextCul;
+        if (nextCul !== tgt) needsNextFrame = true;
         if (Math.abs(nextCul - prevCul) > 0.0004) {
           prevCul = nextCul;
           const maxShift = Math.max(0, track.scrollWidth - sticky.clientWidth);
@@ -912,11 +1106,42 @@ export default function App() {
         }
       }
 
-      raf = window.requestAnimationFrame(animateFrames);
+      if (needsNextFrame) {
+        raf = window.requestAnimationFrame(animateFrames);
+      }
     };
-    raf = window.requestAnimationFrame(animateFrames);
+
+    const wakeFrames = () => {
+      if (!raf) {
+        raf = window.requestAnimationFrame(animateFrames);
+      }
+    };
+    wakeFramesRef.current = wakeFrames;
+
+    const onGlobalPointerMove = (e: globalThis.PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      pointerTargetRef.current = {
+        x: Math.max(-1, Math.min(1, (e.clientX / w - 0.5) * 2)),
+        y: Math.max(-1, Math.min(1, (e.clientY / h - 0.5) * 2)),
+        active: true,
+      };
+      wakeFrames();
+    };
+
+    const onGlobalPointerLeave = () => {
+      pointerTargetRef.current.active = false;
+      wakeFrames();
+    };
+
+    window.addEventListener('pointermove', onGlobalPointerMove, { passive: true });
+    document.addEventListener('mouseleave', onGlobalPointerLeave);
+    wakeFrames();
+
     return () => {
-      window.cancelAnimationFrame(raf);
+      wakeFramesRef.current = null;
+      if (raf) window.cancelAnimationFrame(raf);
       window.removeEventListener('pointermove', onGlobalPointerMove);
       document.removeEventListener('mouseleave', onGlobalPointerLeave);
     };
@@ -955,7 +1180,7 @@ export default function App() {
       { threshold: 0.03, rootMargin: '0px 0px -4% 0px' }
     );
 
-    document.querySelectorAll('.rv, .ec, .ec-mid-motif, .fr, .cu').forEach((el) => io.observe(el));
+    document.querySelectorAll('.rv, .ec-book, .fr, .cu').forEach((el) => io.observe(el));
     document.querySelectorAll('.pg').forEach((el) => {
       if (el.classList.contains('evp') || el.classList.contains('cul') || el.classList.contains('bl')) {
         tallPageIo.observe(el);
@@ -965,7 +1190,6 @@ export default function App() {
     });
 
     // Cache DOM collections once per mount instead of querying per scroll frame
-    const ecNodes = Array.from(document.querySelectorAll<HTMLElement>('.ec'));
     const parNodes = Array.from(document.querySelectorAll<HTMLElement>('[data-par]')).map((el) => ({
       el,
       speed: Number(el.dataset.par || 0),
@@ -1008,36 +1232,38 @@ export default function App() {
       }
       culLastScrollYRef.current = y;
 
+      // Pass 1: Read all DOM layout geometry once to prevent layout thrashing
+      let nextCulPan: number | null = null;
       if (culRunwayRef.current && !culCursorActiveRef.current && !culButtonLockRef.current) {
         const rect = culRunwayRef.current.getBoundingClientRect();
         const scrollable = Math.max(1, culRunwayRef.current.offsetHeight - vh);
         const rawProgress = Math.max(0, Math.min(1, -rect.top / scrollable));
         const entryBuffer = 0.24;
         const panProgress = rawProgress <= entryBuffer ? 0 : (rawProgress - entryBuffer) / (1 - entryBuffer);
-        culPanTargetRef.current = Math.max(0, Math.min(1, panProgress));
+        nextCulPan = Math.max(0, Math.min(1, panProgress));
       }
 
-      const centerY = vh * 0.5;
-      for (let i = 0; i < ecNodes.length; i++) {
-        const ecEl = ecNodes[i];
-        const rect = ecEl.getBoundingClientRect();
-        const cardCenter = rect.top + rect.height / 2;
-        const inFocus = rect.height > 0 && Math.abs(cardCenter - centerY) < vh * 0.22;
-        if (ecEl.classList.contains('in-focus') !== inFocus) {
-          ecEl.classList.toggle('in-focus', inFocus);
-        }
-      }
-
+      const parWrites: Array<{ el: HTMLElement; ty: string }> = [];
       if (!reduceMotion) {
         for (let i = 0; i < parNodes.length; i++) {
           const item = parNodes[i];
           const rect = item.el.getBoundingClientRect();
           const dist = rect.top + rect.height / 2 - vh / 2;
-          if (Math.abs(dist) < vh * 1.4) {
-            item.el.style.transform = `translate3d(0, ${(dist * item.speed * 0.65).toFixed(1)}px, 0)`;
+          if (Math.abs(dist) < vh * 1.15) {
+            parWrites.push({ el: item.el, ty: (dist * item.speed * 0.65).toFixed(1) });
           }
         }
       }
+
+      // Pass 2: Batch all DOM style writes
+      if (nextCulPan !== null) {
+        culPanTargetRef.current = nextCulPan;
+      }
+      for (let i = 0; i < parWrites.length; i++) {
+        parWrites[i].el.style.transform = `translate3d(0, ${parWrites[i].ty}px, 0)`;
+      }
+
+      wakeFramesRef.current?.();
       rafId = 0;
     };
 
@@ -1153,22 +1379,6 @@ export default function App() {
     }
   };
 
-  // Interactive Celebrations Timeline: Cursor illuminates white dotted spine into gold
-  const handleEventsPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const listEl = eventsListRef.current;
-    if (!listEl) return;
-    const rect = listEl.getBoundingClientRect();
-    const relY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
-    const pct = (relY / Math.max(1, rect.height)) * 100;
-    listEl.style.setProperty('--ev-y', `${relY.toFixed(1)}px`);
-    listEl.style.setProperty('--ev-p', `${pct.toFixed(2)}%`);
-    listEl.classList.add('ev-cursor-lit');
-  };
-
-  const handleEventsPointerLeave = () => {
-    eventsListRef.current?.classList.remove('ev-cursor-lit');
-  };
-
   // Venue tap animations & zero-rerender feather cursor-breeze wind sound
   const triggerVenuePart = (part: VenuePart, freq: number) => {
     setActiveVenuePart(part);
@@ -1253,6 +1463,7 @@ export default function App() {
     culButtonLockRef.current = false;
     culCursorActiveRef.current = true;
     culPanTargetRef.current = ratio;
+    wakeFramesRef.current?.();
   };
 
   const onCulPointerLeave = () => {
@@ -1263,6 +1474,7 @@ export default function App() {
     culButtonLockRef.current = true;
     culCursorActiveRef.current = false;
     culPanTargetRef.current = Math.max(0, Math.min(1, culPanTargetRef.current + dir * 0.24));
+    wakeFramesRef.current?.();
     playTone(dir > 0 ? 660 : 520, 0.06, 0.45);
   };
 
@@ -1314,7 +1526,8 @@ export default function App() {
       }
       return next;
     });
-    setFocusedTile(null);
+    setActiveBlessingIdx(null);
+    setBlPopupFlipped(false);
     playBell();
   };
 
@@ -1337,22 +1550,71 @@ export default function App() {
     setWishStage('folding');
 
     wishTimersRef.current.push(
-      window.setTimeout(() => setWishStage('boxing'), 620),
-      window.setTimeout(() => setWishStage('flying'), 1320),
+      window.setTimeout(() => setWishStage('boxing'), 520),
+      window.setTimeout(() => setWishStage('flying'), 1080),
       window.setTimeout(() => {
         commitWish(entry);
         setJustArrived(true);
         setPendingWish(null);
         setWishStage('idle');
-      }, 1980),
-      window.setTimeout(() => setJustArrived(false), 2900)
+        blSliderRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
+      }, 1620),
+      window.setTimeout(() => setJustArrived(false), 2600)
     );
   };
 
   const allWishes = [...[...customWishes].reverse(), ...WEDDING_CONFIG.wishes];
 
-  const toggleFocusWish = (group: number, idx: number) => {
-    setFocusedTile((prev) => (prev && prev.group === group && prev.idx === idx ? null : { group, idx }));
+  const openBlessingPopup = (idx: number) => {
+    if (blFlipTimerRef.current !== null) window.clearTimeout(blFlipTimerRef.current);
+    setActiveBlessingIdx(idx);
+    setBlPopupFlipped(false);
+    playTone(587 + (idx % 5) * 44, 0.055, 0.45);
+    blFlipTimerRef.current = window.setTimeout(() => {
+      setBlPopupFlipped(true);
+      blFlipTimerRef.current = null;
+    }, reduceMotion ? 0 : 120);
+  };
+
+  const closeBlessingPopup = () => {
+    if (blFlipTimerRef.current !== null) {
+      window.clearTimeout(blFlipTimerRef.current);
+      blFlipTimerRef.current = null;
+    }
+    setActiveBlessingIdx(null);
+    setBlPopupFlipped(false);
+  };
+
+  const slideBlessingsBy = (dir: -1 | 1) => {
+    const track = blSliderRef.current;
+    if (!track) return;
+    const step = Math.max(260, Math.round(track.clientWidth * 0.76));
+    track.scrollBy({ left: dir * step, behavior: reduceMotion ? 'auto' : 'smooth' });
+    playTone(dir > 0 ? 640 : 520, 0.04, 0.32);
+  };
+
+  const onBlSliderPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
+    const track = blSliderRef.current;
+    if (!track) return;
+    blDragRef.current = { x: e.clientX, startScroll: track.scrollLeft, moved: false };
+  };
+
+  const onBlSliderPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const drag = blDragRef.current;
+    const track = blSliderRef.current;
+    if (!drag || !track) return;
+    const dx = e.clientX - drag.x;
+    if (Math.abs(dx) > 6) drag.moved = true;
+    if (drag.moved) {
+      track.scrollLeft = drag.startScroll - dx;
+    }
+  };
+
+  const onBlSliderPointerEnd = () => {
+    window.setTimeout(() => {
+      blDragRef.current = null;
+    }, 0);
   };
 
   const handleRsvpContinue = () => {
@@ -1562,36 +1824,7 @@ export default function App() {
             </div>
           </section>
 
-          {/* 03 · The Pink City (Split Gate Opening + Jaipur Map on Matching Rajasthani Backdrop) */}
-          <section className="pg pc" data-t="The Pink City">
-            <div className="pc-bg" aria-hidden="true" />
-            <div className="un" aria-hidden="true" />
-            <div className="split-door-overlay" aria-hidden="true">
-              <span className="split-left" />
-              <span className="split-right" />
-            </div>
-            <div className="pc-inner">
-              <div className="hm" data-par="-.05" role="img" aria-label="Illustrated pink map of Jaipur, Rajasthan">
-                {SLICE_INDICES.map((n) => (
-                  <span key={n} style={cssVarSlice(n)} />
-                ))}
-              </div>
-              <div className="pct" data-par=".03">
-                <div className="k rv">
-                  <AnimatedWords text={t('pk')} variant="letter-track" baseDelay={0.12} />
-                </div>
-                <h2 className="hh rv" style={cssVarDelay(1)}>
-                  <AnimatedWords text={t('ph')} variant="curtain-up" baseDelay={0.18} />
-                </h2>
-                <div className="ln rv" style={{ width: '40%', transformOrigin: 'left' }} />
-                <p className="pp rv" style={cssVarDelay(2)}>
-                  <AnimatedWords text={t('pp')} variant="petal-float" baseDelay={0.24} />
-                </p>
-              </div>
-            </div>
-          </section>
-
-          {/* 04 · The Wedding Day (Split Gate Opening + Clean Royal Wedding Date & Live Countdown) */}
+          {/* 03 · The Wedding Day (Split Gate Opening + Clean Royal Wedding Date & Live Countdown) */}
           <section className="pg wa" data-t="The Wedding Day">
             <div className="split-door-overlay wa-doors" aria-hidden="true">
               <span className="split-left" />
@@ -1793,7 +2026,7 @@ export default function App() {
             </div>
           </section>
 
-          {/* 06 · The Celebrations (Tilak to Bidaai · Alternating Date Slides + Mid-Date Interactive Sound Motifs) */}
+          {/* 06 · The Celebrations (Tilak to Bidaai · Royal 4-Day Ledger, Arched Jharokha Ceremony Plaques & Rotating Sound Shrines) */}
           <section className="pg evp" data-t="The Celebrations" id="events">
             <div className="evp-bg" />
             <div className="un" />
@@ -1807,93 +2040,193 @@ export default function App() {
               <p className="pp rv" style={cssVarDelay(2)}>
                 <AnimatedWords text={t('ep')} variant="petal-float" baseDelay={0.2} />
               </p>
+
+              <nav className="ev-day-ledger rv" style={cssVarDelay(3)} aria-label="Wedding days itinerary">
+                {EV_DAY_CHAPTERS.map((day) => {
+                  const isActiveDay = activeEvDay === day.offset;
+                  return (
+                    <button
+                      key={day.offset}
+                      type="button"
+                      className={`ev-day-tab${isActiveDay ? ' active' : ''}`}
+                      onClick={() => {
+                        setActiveEvDay(day.offset);
+                        const firstIdx = WEDDING_CONFIG.events.findIndex((item) => item.o === day.offset);
+                        if (firstIdx >= 0) {
+                          setActiveEventIdx(firstIdx);
+                          const cardEl = eventsListRef.current?.querySelector<HTMLElement>(`[data-ev-idx="${firstIdx}"]`);
+                          cardEl?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+                          const motif = MID_DATE_MOTIFS[firstIdx];
+                          if (motif) playMotifSound(motif.id);
+                          else playTone(528 + (day.offset + 3) * 65, 0.05, 0.5);
+                        } else {
+                          playTone(528 + (day.offset + 3) * 65, 0.05, 0.5);
+                        }
+                      }}
+                    >
+                      <span className="ev-day-num">{lang === 'hi' ? day.numHi : day.numEn}</span>
+                      <strong className="ev-day-date">{lang === 'hi' ? day.dateHi : day.dateEn}</strong>
+                      <small className="ev-day-sub">{lang === 'hi' ? day.subHi : day.subEn}</small>
+                    </button>
+                  );
+                })}
+              </nav>
             </div>
-            <div
-              ref={eventsListRef}
-              className="events-list"
-              onPointerMove={handleEventsPointerMove}
-              onPointerLeave={handleEventsPointerLeave}
-            >
-              <div className="ev-spine" aria-hidden="true">
-                <div className="ev-spine-white" />
-                <div className="ev-spine-gold" />
-                <span className="ev-cursor-orb" />
-              </div>
+
+            <div ref={eventsListRef} className="events-book-grid">
               {WEDDING_CONFIG.events.map((ev, evIdx) => {
                 const d = new Date(`${ymdOffset(ev.o)}T00:00:00Z`);
-                const dateLabel = d.toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
+                const weekdayShort = d.toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
                   weekday: 'short',
+                  timeZone: 'UTC',
+                });
+                const monthShort = d.toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
                   month: 'short',
                   timeZone: 'UTC',
                 });
-                const isLeftSide = evIdx % 2 === 0;
-                const slideDir = isLeftSide ? 'from-left ec-side-left' : 'from-right ec-side-right';
-                const isSelectedEv = activeEventIdx === evIdx;
-                const midMotif = MID_DATE_MOTIFS[evIdx];
+                const isPinnedOpen = activeEventIdx === evIdx;
+                const isHoveredOpen = hoveredEventIdx === evIdx;
+                const isOpen = isPinnedOpen || isHoveredOpen;
+                const isDayHighlighted = activeEvDay !== null && activeEvDay === ev.o;
+                const pairedMotif = MID_DATE_MOTIFS[evIdx];
+
+                const triggerSound = () => {
+                  if (pairedMotif) {
+                    playMotifSound(pairedMotif.id);
+                  } else {
+                    playTone(440 + evIdx * 55, 0.05, 0.55);
+                  }
+                };
+
+                const closeBookCard = () => {
+                  suppressedHoverEventRef.current = evIdx;
+                  setActiveEventIdx((prev) => (prev === evIdx ? null : prev));
+                  setHoveredEventIdx((prev) => (prev === evIdx ? null : prev));
+                };
+
                 return (
-                  <Fragment key={ev.en}>
-                    <article
-                      className={`ec ${slideDir}${isSelectedEv ? ' ec-tapped' : ''}`}
-                      onClick={() => {
-                        setActiveEventIdx((prev) => (prev === evIdx ? null : evIdx));
-                        playTone(440 + evIdx * 55, 0.05, 0.55);
-                      }}
-                    >
-                      <div className="ec-head">
-                        <div className="d">{String(d.getUTCDate()).padStart(2, '0')}</div>
-                        <div className="m">
-                          <AnimatedWords
-                            key={`ev-m-${ev.en}-${lang}`}
-                            text={`${dateLabel} · ${formatTime12(ev.t)}`}
-                            variant="letter-track"
-                            baseDelay={0.08}
-                          />
+                  <article
+                    key={ev.en}
+                    data-ev-idx={evIdx}
+                    className={`ec-book${isOpen ? ' is-open' : ''}${isPinnedOpen ? ' is-pinned' : ''}${isDayHighlighted ? ' is-day-match' : ''}`}
+                    style={cssVarDelay(evIdx % 2)}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === 'touch') return;
+                      if (suppressedHoverEventRef.current === evIdx) return;
+                      setHoveredEventIdx(evIdx);
+                      setActiveEvDay(ev.o);
+                      triggerSound();
+                    }}
+                    onPointerLeave={(e) => {
+                      if (e.pointerType === 'touch') return;
+                      if (suppressedHoverEventRef.current === evIdx) {
+                        suppressedHoverEventRef.current = null;
+                      }
+                      setHoveredEventIdx((prev) => (prev === evIdx ? null : prev));
+                    }}
+                    onClick={() => {
+                      if (isPinnedOpen) {
+                        closeBookCard();
+                      } else {
+                        suppressedHoverEventRef.current = null;
+                        setActiveEventIdx(evIdx);
+                        setActiveEvDay(ev.o);
+                        triggerSound();
+                      }
+                    }}
+                  >
+                    <div className="ec-book-stage">
+                      {/* Front Book Cover with Rajasthani Motif Artwork on Top of Frame */}
+                      <div className="ec-book-cover" aria-hidden={isOpen}>
+                        <div className="ec-frame-art" aria-hidden="true" />
+                        <div className="ec-cover-body">
+                          {pairedMotif && (
+                            <div
+                              className={`ec-cover-motif motif-${pairedMotif.id}${(motifPulse[pairedMotif.id] || 0) > 0 ? ' is-ringing' : ''}`}
+                            >
+                              <img
+                                src={pairedMotif.img}
+                                alt={lang === 'hi' ? pairedMotif.labelHi : pairedMotif.labelEn}
+                              />
+                            </div>
+                          )}
+                          <div className="ec-cover-date">
+                            <span>{String(d.getUTCDate()).padStart(2, '0')} {monthShort}</span>
+                            {pairedMotif && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span>{lang === 'hi' ? pairedMotif.dayHi : pairedMotif.dayEn}</span>
+                              </>
+                            )}
+                          </div>
+                          <h3>{lang === 'hi' ? ev.hi : ev.en}</h3>
+                          <span className="ec-cover-cue">{t('hoverBookHint')}</span>
                         </div>
                       </div>
-                      <h3>
-                        <AnimatedWords
-                          key={`ev-h-${ev.en}-${lang}`}
-                          text={lang === 'hi' ? ev.hi : ev.en}
-                          variant="unfold-3d"
-                          baseDelay={0.12}
-                        />
-                      </h3>
-                      <p className="pp">
-                        <AnimatedWords
-                          key={`ev-p-${ev.en}-${lang}`}
-                          text={lang === 'hi' ? ev.xHi : ev.x}
-                          variant="petal-float"
-                          baseDelay={0.18}
-                        />
-                      </p>
-                      <div className="lk" onClick={(e) => e.stopPropagation()}>
-                        <a href={gcalLink(ev.en, ev.o, ev.t, ev.d)} target="_blank" rel="noopener noreferrer">
-                          {t('cal')}
-                        </a>
-                        <a href={WEDDING_CONFIG.map} target="_blank" rel="noopener noreferrer">
-                          {t('map')}
-                        </a>
-                      </div>
-                    </article>
 
-                    {midMotif && (
-                      <div className="ec-mid-motif">
-                        <span className="ec-mid-line" aria-hidden="true" />
+                      {/* Inside Page Revealed When Book Turns Open */}
+                      <div className="ec-book-inside" aria-hidden={!isOpen}>
+                        <div className="ec-frame-art" aria-hidden="true" />
                         <button
-                          key={`${midMotif.id}-${motifPulse[midMotif.id] || 0}`}
                           type="button"
-                          className={`mid-motif-btn motif-${midMotif.id}${(motifPulse[midMotif.id] || 0) > 0 ? ' is-ringing' : ''}`}
-                          aria-label={lang === 'hi' ? midMotif.labelHi : midMotif.labelEn}
-                          onPointerEnter={() => playMotifSound(midMotif.id)}
-                          onClick={() => playMotifSound(midMotif.id)}
+                          className="ec-close-btn"
+                          aria-label={t('thankClose')}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            closeBookCard();
+                          }}
                         >
-                          <span className="mid-motif-ripple" aria-hidden="true" />
-                          <img src={midMotif.img} alt={lang === 'hi' ? midMotif.labelHi : midMotif.labelEn} />
+                          ×
                         </button>
-                        <span className="ec-mid-line" aria-hidden="true" />
+                        <div className="ec-inside-body">
+                          <div className="ec-head">
+                            {pairedMotif && (
+                              <img
+                                className="ec-mini-motif"
+                                src={pairedMotif.img}
+                                alt=""
+                                aria-hidden="true"
+                              />
+                            )}
+                            <div className="ec-date-seal">
+                              <span className="d">{String(d.getUTCDate()).padStart(2, '0')}</span>
+                              <small>{monthShort}</small>
+                            </div>
+                            <div className="ec-meta-col">
+                              {pairedMotif && (
+                                <div className="ec-day-tag">
+                                  <Sun size={10} strokeWidth={1.9} aria-hidden="true" />
+                                  <span>{lang === 'hi' ? pairedMotif.dayHi : pairedMotif.dayEn}</span>
+                                </div>
+                              )}
+                              <div className="m">
+                                <Clock size={10} strokeWidth={1.9} aria-hidden="true" />
+                                <span>{`${monthShort} ${weekdayShort} · ${formatTime12(ev.t)}`}</span>
+                              </div>
+                            </div>
+                          </div>
+                          <h3>{lang === 'hi' ? ev.hi : ev.en}</h3>
+                          <p className="pp ec-desc">{lang === 'hi' ? ev.xHi : ev.x}</p>
+                          {pairedMotif && (
+                            <div className="ec-ritual-cue">
+                              <Flower2 size={11} strokeWidth={1.8} aria-hidden="true" />
+                              <span>{lang === 'hi' ? pairedMotif.cueHi : pairedMotif.cueEn}</span>
+                            </div>
+                          )}
+                          <div className="lk" onClick={(e) => e.stopPropagation()}>
+                            <a href={gcalLink(ev.en, ev.o, ev.t, ev.d)} target="_blank" rel="noopener noreferrer">
+                              <CalendarPlus size={12} strokeWidth={1.85} aria-hidden="true" />
+                              <span>{t('cal')}</span>
+                            </a>
+                            <a href={WEDDING_CONFIG.map} target="_blank" rel="noopener noreferrer">
+                              <MapPin size={12} strokeWidth={1.85} aria-hidden="true" />
+                              <span>{t('map')}</span>
+                            </a>
+                          </div>
+                        </div>
                       </div>
-                    )}
-                  </Fragment>
+                    </div>
+                  </article>
                 );
               })}
             </div>
@@ -1930,8 +2263,7 @@ export default function App() {
                     >
                       <img src="/assets/aistudio/image_2511e818.png" alt="" aria-hidden="true" />
                     </button>
-                    <div className="cul-pan-bar">
-                      <span>{t('cultHint')}</span>
+                    <div className="cul-pan-bar" aria-hidden="true">
                       <div className="cul-pan-meter">
                         <i ref={culMeterRef} />
                       </div>
@@ -2303,12 +2635,12 @@ export default function App() {
             </div>
           </section>
 
-          {/* 11 · Blessings Wall (Input Text Box Design + Left-to-Right Marquee + Full-Frame Pavilion Art) */}
-          <section className="pg bl" data-t="Blessings" onClick={() => focusedTile && setFocusedTile(null)}>
+          {/* 11 · Blessings Wall (Input Text Box + Sliding Gold-Framed Name Cards -> Tap to Pop & Flip) */}
+          <section className="pg bl" data-t="Blessings">
             <div className="bgl" />
             <div className="un" />
             <div className="gar" data-par=".02" style={{ opacity: 0.9 }} />
-            <div className="bt" onClick={(e) => e.stopPropagation()}>
+            <div className="bt">
               <div className="bl-open-compose rv" style={cssVarDelay(1)}>
                 <div className="bl-compose-head">
                   <div className="k">
@@ -2368,35 +2700,64 @@ export default function App() {
               </div>
             </div>
 
-            <div className="bl-marquee-wrap">
-              <div className="k">{t('blTapHoverHint')}</div>
-              <div className={`bl-marquee-viewport${focusedTile !== null ? ' has-focus' : ''}`}>
-                <div className={`bl-marquee-track${focusedTile !== null ? ' paused' : ''}`}>
-                  {[0, 1].map((group) => (
-                    <div key={group} className="bl-marquee-group" aria-hidden={group === 1}>
-                      {allWishes.map((w, idx) => {
-                        const isFocused =
-                          focusedTile !== null && focusedTile.group === group && focusedTile.idx === idx;
-                        const isBlurred = focusedTile !== null && !isFocused;
-                        return (
-                          <button
-                            key={`wish-${group}-${idx}-${w[0]}`}
-                            type="button"
-                            className={`bl-wish-tile${isFocused ? ' is-hovered' : ''}${isBlurred ? ' blurred' : ''}${justArrived && idx === 0 ? ' arrived' : ''}`}
-                            tabIndex={group === 1 ? -1 : undefined}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleFocusWish(group, idx);
-                            }}
-                          >
-                            <p>“{w[1]}”</p>
-                            <small>— {w[0]}</small>
-                          </button>
-                        );
-                      })}
-                    </div>
+            <div className="bl-written-scroll rv" style={cssVarDelay(2)}>
+              <div className="bl-written-head">
+                <span className="bl-written-rule" aria-hidden="true" />
+                <span className="bl-written-title">
+                  <Feather size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{t('writtenBlessingsTitle')}</span>
+                </span>
+                <span className="bl-written-rule" aria-hidden="true" />
+              </div>
+              <p className="bl-written-sub">{t('writtenBlessingsSub')}</p>
+
+              <div className="bl-slider-shell">
+                <button
+                  type="button"
+                  className="bl-slider-arrow prev"
+                  aria-label="Slide blessings left"
+                  onClick={() => slideBlessingsBy(-1)}
+                >
+                  <ChevronLeft size={18} strokeWidth={2} />
+                </button>
+
+                <div
+                  ref={blSliderRef}
+                  className="bl-slider-track"
+                  onPointerDown={onBlSliderPointerDown}
+                  onPointerMove={onBlSliderPointerMove}
+                  onPointerUp={onBlSliderPointerEnd}
+                  onPointerCancel={onBlSliderPointerEnd}
+                >
+                  {allWishes.map((w, idx) => (
+                    <button
+                      key={`slide-${idx}-${w[0]}-${w[1].slice(0, 10)}`}
+                      type="button"
+                      className={`bl-slide-card${justArrived && idx === 0 ? ' arrived' : ''}${activeBlessingIdx === idx ? ' is-selected' : ''}`}
+                      onClick={() => {
+                        if (blDragRef.current?.moved) return;
+                        openBlessingPopup(idx);
+                      }}
+                    >
+                      <span className="bl-card-paper" aria-hidden="true" />
+                      <span className="bl-card-gold-frame" aria-hidden="true" />
+                      <span className="bl-slide-card-body">
+                        <Feather className="bl-slide-quill" size={15} strokeWidth={1.75} aria-hidden="true" />
+                        <strong className="bl-slide-name">{w[0]}</strong>
+                        <span className="bl-slide-hint">{t('tapCardNameHint')}</span>
+                      </span>
+                    </button>
                   ))}
                 </div>
+
+                <button
+                  type="button"
+                  className="bl-slider-arrow next"
+                  aria-label="Slide blessings right"
+                  onClick={() => slideBlessingsBy(1)}
+                >
+                  <ChevronRight size={18} strokeWidth={2} />
+                </button>
               </div>
             </div>
 
@@ -2728,6 +3089,67 @@ export default function App() {
                 {t('thankClose')}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {activeBlessingIdx !== null && allWishes[activeBlessingIdx] && (
+        <div
+          className="bl-popup-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Blessing from ${allWishes[activeBlessingIdx][0]}`}
+          onClick={closeBlessingPopup}
+        >
+          <button
+            type="button"
+            className="thank-close-x"
+            aria-label={t('thankClose')}
+            onClick={closeBlessingPopup}
+          >
+            ×
+          </button>
+          <div className="bl-popup-wrap" onClick={(e) => e.stopPropagation()}>
+            <div
+              role="button"
+              tabIndex={0}
+              className={`bl-popup-card${blPopupFlipped ? ' is-flipped' : ''}`}
+              aria-label={t('tapCardFlipHint')}
+              onClick={() => {
+                setBlPopupFlipped((f) => !f);
+                playTone(blPopupFlipped ? 523 : 659, 0.045, 0.36);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setBlPopupFlipped((f) => !f);
+                  playTone(blPopupFlipped ? 523 : 659, 0.045, 0.36);
+                }
+              }}
+            >
+              {/* Front Face: Just Name */}
+              <div className="bl-popup-face front" aria-hidden={blPopupFlipped}>
+                <span className="bl-card-paper" aria-hidden="true" />
+                <span className="bl-card-gold-frame" aria-hidden="true" />
+                <div className="bl-popup-inner">
+                  <Feather className="bl-slide-quill" size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <strong className="bl-popup-name">{allWishes[activeBlessingIdx][0]}</strong>
+                  <span className="bl-slide-hint">{t('tapCardNameHint')}</span>
+                </div>
+              </div>
+              {/* Back Face: Message + Name */}
+              <div className="bl-popup-face back" aria-hidden={!blPopupFlipped}>
+                <span className="bl-card-paper" aria-hidden="true" />
+                <span className="bl-card-gold-frame" aria-hidden="true" />
+                <div className="bl-popup-inner">
+                  <p className="bl-popup-msg">“{allWishes[activeBlessingIdx][1]}”</p>
+                  <span className="bl-written-sig">
+                    <Feather size={12} strokeWidth={1.8} aria-hidden="true" />
+                    <span>— {allWishes[activeBlessingIdx][0]}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div className="bl-popup-hint">{t('tapCardFlipHint')}</div>
           </div>
         </div>
       )}
