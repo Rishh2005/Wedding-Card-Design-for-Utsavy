@@ -1,5 +1,5 @@
 import { Fragment, memo, useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent } from 'react';
-import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Feather, Flower2, MapPin, Sun } from 'lucide-react';
+import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Feather, Flower2, MapPin, Sun, BookOpen } from 'lucide-react';
 import {
   TRANSLATIONS,
   WEDDING_CONFIG,
@@ -132,12 +132,6 @@ const MID_DATE_MOTIFS: Record<
   },
 };
 
-const EV_DAY_CHAPTERS = [
-  { offset: -3, numEn: 'Day I', numHi: 'दिवस १', dateEn: '18 Feb', dateHi: '१८ फ़रवरी', subEn: 'Shubh Aarambh', subHi: 'शुभ आरंभ' },
-  { offset: -2, numEn: 'Day II', numHi: 'दिवस २', dateEn: '19 Feb', dateHi: '१९ फ़रवरी', subEn: 'Mehendi Rang', subHi: 'मेहंदी रंग' },
-  { offset: -1, numEn: 'Day III', numHi: 'दिवस ३', dateEn: '20 Feb', dateHi: '२० फ़रवरी', subEn: 'Haldi & Sangeet', subHi: 'हल्दी व संगीत' },
-  { offset: 0, numEn: 'Day IV', numHi: 'दिवस ४', dateEn: '21 Feb', dateHi: '२१ फ़रवरी', subEn: 'Vivah & Bidaai', subHi: 'विवाह व बिदाई' },
-] as const;
 
 const WEDDING_DATE_UTC = new Date(`${WEDDING_CONFIG.date}T00:00:00Z`);
 const WEDDING_TARGET_MS = new Date(`${WEDDING_CONFIG.date}T${WEDDING_CONFIG.time}:00+05:30`).getTime();
@@ -2031,6 +2025,22 @@ export default function App() {
             <div className="evp-bg" />
             <div className="un" />
             <div className="ei">
+              <div className="ev-toran-marquee" aria-hidden="true">
+                <div className="ev-toran-track">
+                  <div className="ev-toran-segment">
+                    <img src="/assets/aistudio/image_2d6e9f46.png" alt="" />
+                    <img src="/assets/aistudio/image_2d6e9f46.png" alt="" />
+                    <img src="/assets/aistudio/image_2d6e9f46.png" alt="" />
+                    <img src="/assets/aistudio/image_2d6e9f46.png" alt="" />
+                  </div>
+                  <div className="ev-toran-segment" aria-hidden="true">
+                    <img src="/assets/aistudio/image_2d6e9f46.png" alt="" />
+                    <img src="/assets/aistudio/image_2d6e9f46.png" alt="" />
+                    <img src="/assets/aistudio/image_2d6e9f46.png" alt="" />
+                    <img src="/assets/aistudio/image_2d6e9f46.png" alt="" />
+                  </div>
+                </div>
+              </div>
               <div className="k rv">
                 <AnimatedWords text={t('ek')} variant="letter-track" baseDelay={0.06} />
               </div>
@@ -2040,37 +2050,6 @@ export default function App() {
               <p className="pp rv" style={cssVarDelay(2)}>
                 <AnimatedWords text={t('ep')} variant="petal-float" baseDelay={0.2} />
               </p>
-
-              <nav className="ev-day-ledger rv" style={cssVarDelay(3)} aria-label="Wedding days itinerary">
-                {EV_DAY_CHAPTERS.map((day) => {
-                  const isActiveDay = activeEvDay === day.offset;
-                  return (
-                    <button
-                      key={day.offset}
-                      type="button"
-                      className={`ev-day-tab${isActiveDay ? ' active' : ''}`}
-                      onClick={() => {
-                        setActiveEvDay(day.offset);
-                        const firstIdx = WEDDING_CONFIG.events.findIndex((item) => item.o === day.offset);
-                        if (firstIdx >= 0) {
-                          setActiveEventIdx(firstIdx);
-                          const cardEl = eventsListRef.current?.querySelector<HTMLElement>(`[data-ev-idx="${firstIdx}"]`);
-                          cardEl?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
-                          const motif = MID_DATE_MOTIFS[firstIdx];
-                          if (motif) playMotifSound(motif.id);
-                          else playTone(528 + (day.offset + 3) * 65, 0.05, 0.5);
-                        } else {
-                          playTone(528 + (day.offset + 3) * 65, 0.05, 0.5);
-                        }
-                      }}
-                    >
-                      <span className="ev-day-num">{lang === 'hi' ? day.numHi : day.numEn}</span>
-                      <strong className="ev-day-date">{lang === 'hi' ? day.dateHi : day.dateEn}</strong>
-                      <small className="ev-day-sub">{lang === 'hi' ? day.subHi : day.subEn}</small>
-                    </button>
-                  );
-                })}
-              </nav>
             </div>
 
             <div ref={eventsListRef} className="events-book-grid">
@@ -2098,11 +2077,6 @@ export default function App() {
                   }
                 };
 
-                const closeBookCard = () => {
-                  suppressedHoverEventRef.current = evIdx;
-                  setActiveEventIdx((prev) => (prev === evIdx ? null : prev));
-                  setHoveredEventIdx((prev) => (prev === evIdx ? null : prev));
-                };
 
                 return (
                   <article
@@ -2110,74 +2084,16 @@ export default function App() {
                     data-ev-idx={evIdx}
                     className={`ec-book${isOpen ? ' is-open' : ''}${isPinnedOpen ? ' is-pinned' : ''}${isDayHighlighted ? ' is-day-match' : ''}`}
                     style={cssVarDelay(evIdx % 2)}
-                    onPointerEnter={(e) => {
-                      if (e.pointerType === 'touch') return;
-                      if (suppressedHoverEventRef.current === evIdx) return;
-                      setHoveredEventIdx(evIdx);
+                    onClick={() => {
+                      setActiveEventIdx((prev) => (prev === evIdx ? null : evIdx));
                       setActiveEvDay(ev.o);
                       triggerSound();
                     }}
-                    onPointerLeave={(e) => {
-                      if (e.pointerType === 'touch') return;
-                      if (suppressedHoverEventRef.current === evIdx) {
-                        suppressedHoverEventRef.current = null;
-                      }
-                      setHoveredEventIdx((prev) => (prev === evIdx ? null : prev));
-                    }}
-                    onClick={() => {
-                      if (isPinnedOpen) {
-                        closeBookCard();
-                      } else {
-                        suppressedHoverEventRef.current = null;
-                        setActiveEventIdx(evIdx);
-                        setActiveEvDay(ev.o);
-                        triggerSound();
-                      }
-                    }}
                   >
                     <div className="ec-book-stage">
-                      {/* Front Book Cover with Rajasthani Motif Artwork on Top of Frame */}
-                      <div className="ec-book-cover" aria-hidden={isOpen}>
-                        <div className="ec-frame-art" aria-hidden="true" />
-                        <div className="ec-cover-body">
-                          {pairedMotif && (
-                            <div
-                              className={`ec-cover-motif motif-${pairedMotif.id}${(motifPulse[pairedMotif.id] || 0) > 0 ? ' is-ringing' : ''}`}
-                            >
-                              <img
-                                src={pairedMotif.img}
-                                alt={lang === 'hi' ? pairedMotif.labelHi : pairedMotif.labelEn}
-                              />
-                            </div>
-                          )}
-                          <div className="ec-cover-date">
-                            <span>{String(d.getUTCDate()).padStart(2, '0')} {monthShort}</span>
-                            {pairedMotif && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span>{lang === 'hi' ? pairedMotif.dayHi : pairedMotif.dayEn}</span>
-                              </>
-                            )}
-                          </div>
-                          <h3>{lang === 'hi' ? ev.hi : ev.en}</h3>
-                          <span className="ec-cover-cue">{t('hoverBookHint')}</span>
-                        </div>
-                      </div>
-
-                      {/* Inside Page Revealed When Book Turns Open */}
+                      {/* Inside Page: Ground truth 2D layer, always sharp, never blurry or missing */}
                       <div className="ec-book-inside" aria-hidden={!isOpen}>
                         <div className="ec-frame-art" aria-hidden="true" />
-                        <button
-                          type="button"
-                          className="ec-close-btn"
-                          aria-label={t('thankClose')}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            closeBookCard();
-                          }}
-                        >
-                          ×
-                        </button>
                         <div className="ec-inside-body">
                           <div className="ec-head">
                             {pairedMotif && (
@@ -2223,6 +2139,28 @@ export default function App() {
                               <span>{t('map')}</span>
                             </a>
                           </div>
+                        </div>
+                      </div>
+
+                      {/* Front Book Cover: Hinged on left spine, swings open like luxury wedding album */}
+                      <div className="ec-book-cover" aria-hidden={isOpen}>
+                        <div className="ec-frame-art" aria-hidden="true" />
+                        <div className="ec-cover-body">
+                          {pairedMotif && (
+                            <div
+                              className={`ec-cover-motif motif-${pairedMotif.id}${(motifPulse[pairedMotif.id] || 0) > 0 ? ' is-ringing' : ''}`}
+                            >
+                              <img
+                                src={pairedMotif.img}
+                                alt={lang === 'hi' ? pairedMotif.labelHi : pairedMotif.labelEn}
+                              />
+                            </div>
+                          )}
+                          <h3>{lang === 'hi' ? ev.hi : ev.en}</h3>
+                          <span className="ec-cover-cue">
+                            <BookOpen size={11} strokeWidth={1.8} aria-hidden="true" />
+                            <span>{lang === 'hi' ? 'विवरण देखने के लिए स्पर्श करें' : 'Tap to open details & map'}</span>
+                          </span>
                         </div>
                       </div>
                     </div>

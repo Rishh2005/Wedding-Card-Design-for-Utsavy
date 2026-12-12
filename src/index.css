@@ -95,6 +95,7 @@ a {
   position: relative;
   width: 100%;
   margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+  background: #faf4eb;
   --mx: 0;
   --my: 0;
   --px: 50%;
@@ -250,9 +251,9 @@ a {
   opacity: 0;
 }
 
-.pg.evp:not(.on) .events-book-grid {
-  transform: translate3d(0, 44px, 0);
-  opacity: 0;
+.pg.evp .events-book-grid {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
 /* Page 7 · Clear Non-Blurred Header Drop + Mandala Carousel */
@@ -397,14 +398,14 @@ a {
   animation-play-state: paused !important;
 }
 
-/* Header (top) & Footer (bottom) edge dissolves bridging every consecutive page */
+/* Header (top) & Footer (bottom) edge dissolves bridging every consecutive page seamlessly */
 .pg::before,
 .pg::after {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  height: clamp(90px, 14svh, 170px);
+  height: clamp(80px, 12svh, 150px);
   pointer-events: none;
   z-index: 6;
 }
@@ -422,47 +423,47 @@ a {
 /* Matching adjacent midpoint blend tokens so boundaries completely dissolve */
 .pg.hero {
   --edge-top: transparent;
-  --edge-bottom: #7b584d;
+  --edge-bottom: #faf4eb;
 }
 .pg.fam {
-  --edge-top: #7b584d;
-  --edge-bottom: #efe4da;
+  --edge-top: #faf4eb;
+  --edge-bottom: #faf4eb;
 }
 .pg.wa {
-  --edge-top: #efe4da;
-  --edge-bottom: #f3e3d7;
+  --edge-top: #faf4eb;
+  --edge-bottom: #faf4eb;
 }
 .pg.sty {
-  --edge-top: #f3e3d7;
-  --edge-bottom: #f6ede1;
+  --edge-top: #faf4eb;
+  --edge-bottom: #faf3ea;
 }
 .pg.evp {
-  --edge-top: #f6ede1;
-  --edge-bottom: #f7efe5;
+  --edge-top: #faf3ea;
+  --edge-bottom: #f9f0e6;
 }
 .pg.cul {
-  --edge-top: #f7efe5;
-  --edge-bottom: #f7efe7;
+  --edge-top: #f9f0e6;
+  --edge-bottom: #faf4eb;
 }
 .pg.ven {
-  --edge-top: #f7efe7;
-  --edge-bottom: #faf1e8;
+  --edge-top: #faf4eb;
+  --edge-bottom: #f8eee3;
 }
 .pg.gal {
-  --edge-top: #f6eee6;
-  --edge-bottom: #f5ebe2;
+  --edge-top: #f8eee3;
+  --edge-bottom: #f7ede0;
 }
 .pg.bl {
-  --edge-top: #f5ebe2;
-  --edge-bottom: #efe3d7;
+  --edge-top: #f7ede0;
+  --edge-bottom: #4a1528;
 }
 .pg.rs {
-  --edge-top: #efe3d7;
-  --edge-bottom: #6b4c42;
+  --edge-top: #4a1528;
+  --edge-bottom: #200a14;
 }
 .pg.end {
-  --edge-top: #6b4c42;
-  --edge-bottom: #1d0c07;
+  --edge-top: #200a14;
+  --edge-bottom: #14050a;
 }
 
 /* Centered 9:16 Royal Folio Stage blending cleanly into surround */
@@ -473,19 +474,19 @@ a {
   display: flex;
   justify-content: center;
   align-items: stretch;
-  background: #22100a;
+  background: #faf4eb;
 }
 
 .pg-stage.warm {
-  background: linear-gradient(180deg, #eadccf, #f3ece6, #eadccf);
+  background: linear-gradient(180deg, #faf4eb 0%, #fbf6ef 50%, #faf4eb 100%);
 }
 
 .pg-stage.plum-glow {
-  background: radial-gradient(circle at 50% 42%, #4b1a2d 0%, #240d14 78%);
+  background: radial-gradient(circle at 50% 28%, #4a1528 0%, #200a14 74%, #18070f 100%);
 }
 
 .pg-stage.dark-glow {
-  background: radial-gradient(circle at 50% 50%, #3d1624 0%, #1d0c07 80%);
+  background: radial-gradient(circle at 50% 46%, #381220 0%, #15060b 84%);
 }
 
 .folio {
@@ -501,15 +502,15 @@ a {
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0%,
-    #000 5%,
-    #000 95%,
+    #000 2.5%,
+    #000 97.5%,
     transparent 100%
   );
   mask-image: linear-gradient(
     to right,
     transparent 0%,
-    #000 5%,
-    #000 95%,
+    #000 2.5%,
+    #000 97.5%,
     transparent 100%
   );
 }
@@ -1266,7 +1267,7 @@ a {
 
 /* 05 · Our Story (Interactive Card Swipe Deck) */
 .sty {
-  background: linear-gradient(180deg, #f8e8de, #f0d3c4 50%, #f8e8de);
+  background: linear-gradient(180deg, #faf4eb 0%, #f6ece0 50%, #faf3ea 100%);
   padding: clamp(88px, 12svh, 130px) clamp(20px, 5vw, 48px);
   min-height: 100svh;
   display: flex;
@@ -1672,8 +1673,10 @@ a {
 
 /* 06 · Celebrations (Tilak to Bidaai · Royal 4-Day Ledger, Arched Jharokha Ceremony Plaques & Rotating Sound Shrines) */
 .evp {
-  background: #faf3ea;
-  padding: clamp(88px, 12svh, 130px) clamp(18px, 4.5vw, 48px);
+  background: linear-gradient(180deg, #faf3ea 0%, #f9f0e5 50%, #f9f0e6 100%);
+  padding: 0 clamp(18px, 4.5vw, 48px) clamp(88px, 12svh, 130px);
+  margin-left: 0px;
+  margin-top: -40px;
 }
 
 .evp-bg {
@@ -1703,102 +1706,73 @@ a {
   gap: clamp(12px, 2.2vw, 18px);
 }
 
-/* Engraved 4-Day Sacred Itinerary Ledger (Zero Pills) */
-.ev-day-ledger {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: clamp(8px, 1.8svh, 18px) auto 0;
-  width: 100%;
-  max-width: 740px;
-  border: 1px solid rgba(184, 144, 42, 0.52);
-  background: rgba(255, 251, 245, 0.88);
-  box-shadow: 0 12px 28px rgba(90, 31, 53, 0.08);
-}
-
-@media (min-width: 640px) {
-  .ev-day-ledger {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.ev-day-tab {
+/* Tilak and Bidaai Header Rotated Moving Toran Ribbon (Flush to foot of Story section and crown of Events header) */
+.ev-toran-marquee {
   position: relative;
-  display: grid;
-  gap: 2px;
-  padding: 11px 10px 12px;
-  border: 0;
-  border-right: 1px solid rgba(184, 144, 42, 0.24);
-  border-bottom: 1px solid rgba(184, 144, 42, 0.24);
-  background: transparent;
-  cursor: pointer;
-  text-align: center;
-  color: var(--ink);
-  transition:
-    background 0.28s ease,
-    color 0.28s ease;
+  z-index: 8;
+  width: 100vw;
+  max-width: 100vw;
+  margin-left: calc(-50vw + 50%);
+  margin-right: calc(-50vw + 50%);
+  height: clamp(62px, 9.4vw, 102px);
+  margin-top: 0;
+  margin-bottom: clamp(14px, 2.4svh, 24px);
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 3%,
+    #000 97%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 3%,
+    #000 97%,
+    transparent 100%
+  );
 }
 
-@media (min-width: 640px) {
-  .ev-day-tab {
-    border-bottom: 0;
+.ev-toran-track {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  animation: toranGlider 30s linear infinite;
+  will-change: transform;
+}
+
+.ev-toran-segment {
+  display: flex;
+  flex-shrink: 0;
+  height: 100%;
+}
+
+.ev-toran-segment img {
+  height: 100%;
+  width: auto;
+  flex-shrink: 0;
+  transform: rotate(180deg);
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 6px rgba(42, 22, 13, 0.12));
+}
+
+@keyframes toranGlider {
+  0% {
+    transform: translate3d(-50%, 0, 0);
   }
-  .ev-day-tab:last-child {
-    border-right: 0;
+  100% {
+    transform: translate3d(0%, 0, 0);
   }
 }
 
-.ev-day-tab:hover {
-  background: rgba(230, 199, 111, 0.16);
-}
-
-.ev-day-tab.active {
-  background: linear-gradient(180deg, rgba(90, 31, 53, 0.94), rgba(66, 20, 38, 0.96));
-  color: #fbeacc;
-}
-
-.ev-day-tab::after {
-  content: "";
-  position: absolute;
-  left: 16%;
-  right: 16%;
-  bottom: 0;
-  height: 2px;
-  background: var(--gl);
-  transform: scaleX(0);
-  transition: transform 0.35s var(--ease);
-}
-
-.ev-day-tab.active::after {
-  transform: scaleX(1);
-}
-
-.ev-day-num {
-  font: 500 9px / 1 var(--ui);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--terra);
-}
-
-.ev-day-tab.active .ev-day-num {
-  color: var(--gl);
-}
-
-.ev-day-date {
-  font: 600 italic 19px / 1.15 var(--hf);
-  color: var(--plum);
-}
-
-.ev-day-tab.active .ev-day-date {
-  color: #fff3d6;
-}
-
-.ev-day-sub {
-  font: 500 10.5px / 1.25 var(--hf);
-  color: #6b3526;
-}
-
-.ev-day-tab.active .ev-day-sub {
-  color: #ecd9b8;
+@media (prefers-reduced-motion: reduce) {
+  .ev-toran-track {
+    animation: none;
+    transform: translate3d(-25%, 0, 0);
+  }
 }
 
 /* 3D Hinged Keepsake Book Grid (No Side Dotted Spine or Diamonds) */
@@ -1825,38 +1799,27 @@ a {
   margin: 0 auto;
   aspect-ratio: 1003 / 710;
   min-height: 296px;
-  perspective: 1800px;
+  perspective: 1400px;
   cursor: pointer;
-  opacity: 0;
-  transform: translate3d(0, 28px, 0) scale(0.96);
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
   transition:
-    opacity 0.65s var(--ease),
-    transform 0.72s var(--ease);
+    transform 0.38s var(--ease),
+    box-shadow 0.38s var(--ease);
   -webkit-tap-highlight-color: transparent;
 }
 
-.ec-book.on {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-.ec-book.on:hover,
-.ec-book.on.is-open,
-.ec-book.on.is-day-match {
-  transform: translate3d(0, -4px, 0) scale(1);
+.ec-book:hover,
+.ec-book.is-open,
+.ec-book.is-day-match {
+  transform: translate3d(0, -4px, 0);
 }
 
 .ec-book-stage {
   position: relative;
   width: 100%;
   height: 100%;
-  transform-style: preserve-3d;
-  transition: transform 0.74s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
-.ec-book.is-open .ec-book-stage {
-  transform: rotateY(-180deg);
+  perspective: 1400px;
 }
 
 .ec-frame-art {
@@ -1864,8 +1827,6 @@ a {
   inset: 0;
   z-index: 0;
   background: url("/assets/aistudio/image_75161cf5.png") 50% 50% / 100% 100% no-repeat;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
   pointer-events: none;
   transition: transform 0.35s var(--ease);
 }
@@ -1874,59 +1835,41 @@ a {
   transform: scale(1.012);
 }
 
-.ec-book-cover,
+/* Inside Page: Ground-truth 2D layer, rendered razor-sharp with ZERO 3D rotation, never invisible or blurry! */
 .ec-book-inside {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: grid;
   place-items: center;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+  pointer-events: auto;
+  opacity: 1;
 }
 
+/* Front Book Cover: Sits on top of inside page, hinged on left spine to swing open like a luxury wedding album */
 .ec-book-cover {
-  transform: rotateY(0deg) translateZ(2px);
-  pointer-events: auto;
-}
-
-.ec-book-inside {
-  transform: rotateY(180deg) translateZ(2px);
-  pointer-events: none;
-}
-
-.ec-book.is-open .ec-book-cover {
-  pointer-events: none;
-}
-
-.ec-book.is-open .ec-book-inside {
-  pointer-events: auto;
-}
-
-.ec-close-btn {
   position: absolute;
-  top: 11%;
-  right: 14%;
-  z-index: 4;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 1px solid rgba(184, 144, 42, 0.65);
-  background: rgba(255, 250, 240, 0.94);
-  color: var(--plum);
-  font-size: 16px;
-  line-height: 1;
+  inset: 0;
+  z-index: 2;
   display: grid;
   place-items: center;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(90, 31, 53, 0.14);
-  transition: background 0.22s ease, color 0.22s ease, transform 0.22s var(--ease);
+  transform-origin: 0% 50%;
+  transform: rotateY(0deg) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease 0.16s;
+  will-change: transform, opacity;
 }
 
-.ec-close-btn:hover {
-  background: var(--plum);
-  color: #fff3d6;
-  transform: scale(1.08);
+/* When opened, cover swings open to the left smoothly revealing the inside parchment beneath */
+.ec-book.is-open .ec-book-cover {
+  transform: rotateY(-112deg) scale(0.96);
+  opacity: 0;
+  pointer-events: none;
 }
+
 
 .ec-cover-body,
 .ec-inside-body {
@@ -1934,7 +1877,7 @@ a {
   z-index: 1;
   width: 100%;
   height: 100%;
-  padding: clamp(30px, 10%, 44px) clamp(42px, 14%, 68px);
+  padding: clamp(28px, 9.5%, 44px) clamp(40px, 13.5%, 68px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1953,38 +1896,35 @@ a {
 .ec-cover-motif {
   display: grid;
   place-items: center;
-  margin-bottom: 2px;
+  margin-bottom: clamp(6px, 1.2svh, 12px);
 }
 
 .ec-cover-motif img {
-  max-width: clamp(82px, 16vw, 114px);
-  max-height: clamp(74px, 15vw, 104px);
+  max-width: clamp(124px, 26vw, 185px);
+  max-height: clamp(110px, 23vw, 160px);
   width: auto;
   height: auto;
   object-fit: contain;
   display: block;
   pointer-events: none;
   animation: figFloat 4.8s ease-in-out infinite alternate;
+  filter: drop-shadow(0 8px 20px rgba(90, 31, 53, 0.18));
+  transition: transform 0.4s var(--ease);
 }
 
 .ec-cover-motif.motif-hands img {
-  max-width: clamp(98px, 19vw, 132px);
+  max-width: clamp(148px, 30vw, 215px);
+  max-height: clamp(120px, 25vw, 170px);
+}
+
+.ec-book:hover .ec-cover-motif img {
+  transform: scale(1.06);
 }
 
 .pg.evp:not(.on) .ec-cover-motif img {
   animation-play-state: paused;
 }
 
-.ec-cover-date {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font: 600 9.5px / 1.2 var(--ui);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--terra);
-}
 
 .ec-book-cover h3 {
   font: 600 italic clamp(20px, 2.5vw, 26px) / 1.08 var(--hf);
@@ -1993,11 +1933,14 @@ a {
 }
 
 .ec-cover-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font: 500 9px / 1.15 var(--ui);
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #7d3623;
-  margin-top: 2px;
+  margin-top: 3px;
   border-bottom: 1px dashed rgba(184, 144, 42, 0.55);
   padding-bottom: 2px;
 }
@@ -2315,28 +2258,30 @@ a {
 .wa .bgl {
   background: var(--iwa) 50% 50% / cover no-repeat;
   inset: 0;
-  transform: scale(1.05);
+  transform: scale(1.08);
+  filter: saturate(1.1) brightness(0.96);
 }
 
 .wa.on .bgl {
-  transform: scale(1.02);
+  transform: scale(1.01);
+  transition: transform 2.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .wa-aura-ring {
   position: absolute;
   left: 50%;
   top: 52%;
-  width: min(76%, 360px);
+  width: min(84%, 410px);
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
-  border: 1px dashed rgba(243, 210, 122, 0.38);
+  border: 1px dashed rgba(243, 210, 122, 0.55);
   box-shadow:
-    inset 0 0 42px rgba(243, 210, 122, 0.14),
-    0 0 38px rgba(230, 199, 111, 0.14);
+    inset 0 0 60px rgba(243, 210, 122, 0.22),
+    0 0 50px rgba(230, 199, 111, 0.2);
   z-index: 1;
   pointer-events: none;
-  animation: auraSpin 38s linear infinite;
+  animation: auraSpin 28s linear infinite, auraPulse 4.5s ease-in-out infinite alternate;
 }
 
 .pg.wa:not(.on) .wa-aura-ring {
@@ -2349,23 +2294,55 @@ a {
   }
 }
 
+@keyframes auraPulse {
+  from {
+    transform: scale(0.97);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
 .wa .un {
-  background: radial-gradient(ellipse 52% 44% at 50% 53%, rgba(48, 10, 36, 0.36) 0%, transparent 100%);
-  animation: cdnGlow 5.5s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse 65% 55% at 50% 53%, rgba(42, 8, 30, 0.48) 0%, rgba(20, 4, 14, 0.76) 100%);
+  animation: waVignettePulse 6.5s ease-in-out infinite alternate;
+}
+
+@keyframes waVignettePulse {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .az {
   position: absolute;
   z-index: 2;
-  left: clamp(16%, 18.5%, 22%);
-  right: clamp(16%, 18.5%, 22%);
-  top: 21%;
-  bottom: 14%;
+  left: clamp(12%, 15%, 19%);
+  right: clamp(12%, 15%, 19%);
+  top: 18%;
+  bottom: 12%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-evenly;
   text-align: center;
+  animation: waContentFloat 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes waContentFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
 
 .wa-countdown {
@@ -2458,9 +2435,25 @@ a {
   padding: 6px 16px;
 }
 
-/* 08 · Rang Rajasthan (Moves Down First, Then Left-to-Right Cursor/Scroll Transition) */
+/* 08 · Rang Rajasthan (New Damask Wallpaper Background & Larger Columns) */
 .cul {
-  background: linear-gradient(180deg, #fbf3ea, #f3e0d3 55%, #fbf3ea);
+  background: #fbf6ef;
+}
+
+.cul .bgl {
+  background-image: url("/assets/aistudio/image_1ba06742.png");
+  opacity: 0.88;
+  background-size: cover;
+  background-position: center;
+}
+
+.cul .un {
+  background: linear-gradient(
+    180deg,
+    rgba(251, 246, 239, 0.85) 0%,
+    rgba(251, 246, 239, 0.62) 50%,
+    rgba(251, 246, 239, 0.88) 100%
+  );
 }
 
 .cul-runway {
@@ -2572,7 +2565,7 @@ a {
 
 .cu {
   flex: none;
-  width: clamp(276px, min(78vw, 43.5svh), 382px);
+  width: clamp(310px, min(84vw, 48svh), 430px);
   transition: transform 0.6s var(--ease);
 }
 
@@ -2604,13 +2597,13 @@ a {
 
 @media (min-width: 640px) {
   .cu {
-    width: clamp(296px, min(46vw, 44.5svh), 378px);
+    width: clamp(330px, min(52vw, 49svh), 420px);
   }
 }
 
 @media (min-width: 1024px) {
   .cu {
-    width: clamp(308px, min(28vw, 45.5svh), 386px);
+    width: clamp(346px, min(32vw, 50.5svh), 436px);
   }
 }
 
@@ -2739,7 +2732,7 @@ a {
 /* 09 · Venue (Matching Rajasthani Wedding Paisley Background Template) */
 .ven {
   position: relative;
-  background: #faf3ea;
+  background: linear-gradient(180deg, #faf4eb 0%, #f7ede1 50%, #f8eee3 100%);
   padding: clamp(88px, 12svh, 130px) clamp(20px, 5vw, 48px) clamp(28px, 4svh, 48px);
 }
 
@@ -3090,7 +3083,7 @@ a {
 
 /* Engagement Gallery: Keepsake 3D Book Flip Album */
 .gal {
-  background: linear-gradient(180deg, #faf1e8, #f2dfd2 55%, #faf1e8);
+  background: linear-gradient(180deg, #f8eee3 0%, #f5e6d8 55%, #f7ede0 100%);
   padding: clamp(88px, 12svh, 130px) clamp(16px, 4vw, 48px) clamp(80px, 11svh, 112px);
 }
 
@@ -3387,7 +3380,16 @@ a {
 
 /* 11 · Blessings Wall (Animated Ornate Filigree Blessing Cards) */
 .bl {
-  background: #f5ebe2;
+  background: linear-gradient(
+    180deg,
+    #f7ede0 0%,
+    #faf1e6 32%,
+    #f8eee0 58%,
+    #ecd5bf 76%,
+    #d99252 86%,
+    #84263f 94%,
+    #4a1528 100%
+  );
   padding: clamp(96px, 13svh, 140px) 0 0;
 }
 
@@ -3446,11 +3448,26 @@ a {
   text-align: center;
   display: grid;
   gap: 6px;
+  margin-bottom: -5px;
+}
+
+.bl-compose-head .k {
+  margin-bottom: -75px;
+  margin-top: 90px;
+}
+
+.bl-compose-head h2 {
+  margin-top: 78px;
+  margin-bottom: -75px;
 }
 
 .bl-input-form {
   display: grid;
   gap: 16px;
+  margin-top: 20px;
+  padding-top: 50px;
+  padding-bottom: -15px;
+  margin-bottom: -20px;
 }
 
 .bl-open-compose input[type="text"],
@@ -3729,6 +3746,8 @@ a {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: clamp(6px, 1.4vw, 14px);
+  margin-top: -15px;
+  margin-bottom: -20px;
 }
 
 .bl-slider-arrow {
@@ -3866,6 +3885,8 @@ a {
   justify-content: center;
   text-align: center;
   gap: 5px;
+  margin-top: 0px;
+  margin-bottom: 0px;
 }
 
 .bl-slide-quill {
@@ -3939,7 +3960,7 @@ a {
   background: transparent;
   cursor: pointer;
   transform-style: preserve-3d;
-  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.68s cubic-bezier(0.25, 1, 0.35, 1);
   will-change: transform;
   -webkit-tap-highlight-color: transparent;
 }
@@ -4405,7 +4426,7 @@ textarea {
 
 /* 13 · Closing (Royal Wedding Card Typography Finale) */
 .end .folio {
-  max-width: min(100vw, 56.32svh);
+  max-width: min(94vw, 560px);
 }
 
 .end .bgl {
@@ -4417,35 +4438,43 @@ textarea {
 
 .end .un {
   background: radial-gradient(
-    ellipse 56% 42% at 50% 42%,
-    rgba(38, 10, 21, 0.76) 0%,
-    rgba(56, 16, 30, 0.52) 64%,
-    rgba(28, 10, 14, 0.2) 100%
+    ellipse 62% 48% at 50% 46%,
+    rgba(38, 10, 21, 0.72) 0%,
+    rgba(56, 16, 30, 0.48) 64%,
+    rgba(28, 10, 14, 0.18) 100%
   );
   mix-blend-mode: multiply;
 }
 
 .ez {
   position: absolute;
-  left: 16%;
-  right: 16%;
-  top: 21%;
-  bottom: 35%;
+  left: clamp(14px, 7%, 36px);
+  right: clamp(14px, 7%, 36px);
+  top: clamp(34px, 7svh, 64px);
+  bottom: clamp(24px, 5svh, 48px);
+  margin-left: 0px;
+  margin-top: -37px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: space-evenly;
   text-align: center;
 }
 
 .end-wedding-copy {
-  width: 100%;
-  max-width: 100%;
+  border-style: dashed;
+  font-size: 21px;
+  height: 278.587px;
+  width: 290.312px;
+  margin-right: 0px;
+  padding-left: 0px;
+  padding-top: -20px;
+  margin-top: -53px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(3px, 0.75svh, 8px);
+  gap: clamp(10px, 1.8svh, 18px);
   animation: figFloat 7s ease-in-out infinite alternate;
 }
 
@@ -4551,6 +4580,10 @@ textarea {
   margin-top: 1px;
 }
 
+.end-salute > span:nth-of-type(1) > span:nth-of-type(4) > span:nth-of-type(1) {
+  height: 17.5px;
+}
+
 .end-cta {
   margin-top: 2px;
 }
@@ -4560,6 +4593,7 @@ textarea {
   border-color: rgba(230, 199, 111, 0.72);
   padding: 6px 14px;
   font-size: max(9.5px, calc(var(--c) * 1.9));
+  margin-top: -11px;
 }
 
 /* Top Language Toggle */
