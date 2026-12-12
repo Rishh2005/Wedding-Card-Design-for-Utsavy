@@ -477,6 +477,9 @@ export const TRANSLATIONS = {
     mapStation: 'STATION',
     mapVenue: 'WEDDING VENUE',
     mapNorth: 'N ↑',
+    blBoxTitle: 'Shubh Ashirwad Patrika Box',
+    shehnaiPlayAria: 'Play auspicious shehnai melody',
+    mapHeaderLabel: 'Jaipur Royal Route',
   },
   hi: {
     inv: 'संगीत सहित खोलें',
@@ -569,6 +572,9 @@ export const TRANSLATIONS = {
     mapStation: 'स्टेशन',
     mapVenue: 'विवाह स्थल',
     mapNorth: 'उ ↑',
+    blBoxTitle: 'शुभ आशीर्वाद पत्रिका मंजूषा',
+    shehnaiPlayAria: 'मंगल शहनाई ध्वनि सुनें',
+    mapHeaderLabel: 'जयपुर राजमार्ग मानचित्र',
   },
 } as const;
 

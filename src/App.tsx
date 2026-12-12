@@ -232,6 +232,110 @@ const WeddingCountdown = memo(function WeddingCountdown({
   );
 });
 
+function getJaipurClockParts() {
+  const now = new Date();
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Kolkata',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+    hour12: false,
+  });
+  const parts = fmt.formatToParts(now);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value || 0);
+  const h24 = get('hour') % 24;
+  const m = get('minute') % 60;
+  const s = get('second') % 60;
+  const period = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 || 12;
+  return {
+    h24,
+    h12,
+    m,
+    s,
+    period,
+    digital: `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} ${period}`,
+  };
+}
+
+const CLOCK_TICKS = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+
+const RoyalWeddingClock = memo(function RoyalWeddingClock({ lang }: { lang: Lang }) {
+  const [clock, setClock] = useState(getJaipurClockParts);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setClock(getJaipurClockParts());
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const secDeg = clock.s * 6;
+  const minDeg = clock.m * 6 + clock.s * 0.1;
+  const hourDeg = (clock.h12 % 12) * 30 + clock.m * 0.5;
+
+  return (
+    <div
+      className="wa-clock-panel"
+      aria-label={lang === 'hi' ? `जयपुर समय ${clock.digital}` : `Jaipur Palace Time ${clock.digital}`}
+    >
+      <div className="wa-analog-clock" aria-hidden="true">
+        <svg viewBox="0 0 120 120" className="wa-clock-svg">
+          <defs>
+            <radialGradient id="waDialGrad" cx="50%" cy="42%" r="58%">
+              <stop offset="0%" stopColor="#fffdf8" />
+              <stop offset="72%" stopColor="#f8ebd4" />
+              <stop offset="100%" stopColor="#ead0a2" />
+            </radialGradient>
+            <linearGradient id="waGoldRim" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#f7df94" />
+              <stop offset="50%" stopColor="#c69328" />
+              <stop offset="100%" stopColor="#855a14" />
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="56" fill="url(#waDialGrad)" stroke="url(#waGoldRim)" strokeWidth="2.8" />
+          <circle cx="60" cy="60" r="50.5" fill="none" stroke="rgba(155, 65, 37, 0.34)" strokeWidth="0.9" strokeDasharray="2 3" />
+          {CLOCK_TICKS.map((deg, idx) => (
+            <line
+              key={deg}
+              x1="60"
+              y1={idx % 3 === 0 ? '11' : '13'}
+              x2="60"
+              y2={idx % 3 === 0 ? '18' : '16.5'}
+              stroke={idx % 3 === 0 ? '#5a1f35' : '#9b4125'}
+              strokeWidth={idx % 3 === 0 ? '2' : '1.15'}
+              strokeLinecap="round"
+              transform={`rotate(${deg} 60 60)`}
+            />
+          ))}
+          <text x="60" y="29.5" textAnchor="middle" fill="#5a1f35" fontSize="8" fontWeight="600" fontFamily="serif" fontStyle="italic">
+            XII
+          </text>
+          <text x="60" y="96" textAnchor="middle" fill="#5a1f35" fontSize="8" fontWeight="600" fontFamily="serif" fontStyle="italic">
+            VI
+          </text>
+          <g transform={`rotate(${hourDeg} 60 60)`}>
+            <line x1="60" y1="63" x2="60" y2="34" stroke="#481326" strokeWidth="2.8" strokeLinecap="round" />
+          </g>
+          <g transform={`rotate(${minDeg} 60 60)`}>
+            <line x1="60" y1="64" x2="60" y2="23" stroke="#9b4125" strokeWidth="1.9" strokeLinecap="round" />
+          </g>
+          <g transform={`rotate(${secDeg} 60 60)`}>
+            <line x1="60" y1="69" x2="60" y2="19" stroke="#c08820" strokeWidth="1.1" strokeLinecap="round" />
+          </g>
+          <circle cx="60" cy="60" r="3.8" fill="url(#waGoldRim)" />
+        </svg>
+      </div>
+      <div className="wa-clock-readout">
+        <span className="wa-clock-city">
+          {lang === 'hi' ? 'जयपुर · पावन समय' : 'Jaipur · Live Time'}
+        </span>
+        <strong className="wa-clock-digits">{clock.digital}</strong>
+      </div>
+    </div>
+  );
+});
+
 export default function App() {
   const [lang, setLang] = useState<Lang>('en');
   const [heroOpened, setHeroOpened] = useState(false);
@@ -1818,7 +1922,7 @@ export default function App() {
             </div>
           </section>
 
-          {/* 03 · The Wedding Day (Split Gate Opening + Clean Royal Wedding Date & Live Countdown) */}
+          {/* 03 · The Wedding Day (Split Gate Opening + Royal Celestial Clock, Muhurat Timings & Live Countdown) */}
           <section className="pg wa" data-t="The Wedding Day">
             <div className="split-door-overlay wa-doors" aria-hidden="true">
               <span className="split-left" />
@@ -1827,23 +1931,51 @@ export default function App() {
             <div className="pg-stage warm">
               <div className="folio">
                 <div className="bgl" />
+                <div className="wa-celestial-outer" aria-hidden="true" />
                 <div className="wa-aura-ring" aria-hidden="true" />
                 <div className="un" />
                 <div className="az">
                   <div className="k rv">
                     <AnimatedWords text={t('ak')} variant="letter-track" baseDelay={0.08} />
                   </div>
-                  <div className="wa-date-reveal-inner rv" style={cssVarDelay(1)}>
-                    <div className="big">{WED_DAY}</div>
-                    <div className="az-time">
-                      <AnimatedWords
-                        key={`wa-dt-${lang}`}
-                        text={`${wedMonthLabel} ${WED_YEAR} · ${formatTime12(WEDDING_CONFIG.time)}`}
-                        variant="gold-sweep"
-                        baseDelay={0.14}
-                      />
+
+                  <div className="wa-hero-row rv" style={cssVarDelay(1)}>
+                    <div className="wa-date-reveal-inner">
+                      <div className="big">{WED_DAY}</div>
+                      <div className="az-time">
+                        <AnimatedWords
+                          key={`wa-dt-${lang}`}
+                          text={`${wedMonthLabel} ${WED_YEAR}`}
+                          variant="gold-sweep"
+                          baseDelay={0.14}
+                        />
+                      </div>
                     </div>
+                    <RoyalWeddingClock lang={lang} />
                   </div>
+
+                  <div className="wa-timings-ledger rv" style={cssVarDelay(2)} aria-label={lang === 'hi' ? 'विवाह मुहूर्त समय' : 'Wedding Day Muhurat Timings'}>
+                    {WEDDING_CONFIG.events
+                      .filter((ev) => ev.o === 0)
+                      .map((ev) => {
+                        const isMuhurat = ev.t === WEDDING_CONFIG.time;
+                        return (
+                          <div
+                            key={ev.en}
+                            className={`wa-timing-slot${isMuhurat ? ' is-muhurat' : ''}`}
+                          >
+                            <span className="wa-timing-hour">
+                              <Clock size={10} strokeWidth={1.85} aria-hidden="true" />
+                              <span>{formatTime12(ev.t)}</span>
+                            </span>
+                            <strong className="wa-timing-name">
+                              {lang === 'hi' ? ev.hi : ev.en}
+                            </strong>
+                          </div>
+                        );
+                      })}
+                  </div>
+
                   <WeddingCountdown
                     ariaLabel={t('ck')}
                     daysLabel={t('days')}
@@ -1861,7 +1993,8 @@ export default function App() {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    {t('cal')}
+                    <CalendarPlus size={14} strokeWidth={1.85} aria-hidden="true" />
+                    <span>{t('cal')}</span>
                   </a>
                 </div>
               </div>
@@ -2170,8 +2303,10 @@ export default function App() {
             </div>
           </section>
 
-          {/* 08 · Rang Rajasthan (Moves Down First, Then Left-to-Right Cursor/Scroll Transition) */}
+          {/* 08 · Rang Rajasthan (Damask Backdrop, Enlarged Heritage Columns & Floral Vine Dividers) */}
           <section className="pg cul" data-t="Rang Rajasthan" id="cult">
+            <div className="bgl" aria-hidden="true" />
+            <div className="un" aria-hidden="true" />
             <div className="cul-runway" ref={culRunwayRef}>
               <div
                 className="cul-sticky"
@@ -2233,36 +2368,43 @@ export default function App() {
                         : {};
 
                     return (
-                      <article key={item.id} className="cu rv" style={cssVarDelay(i % 3)}>
-                        <div className="cu-frame-wrap">
-                          <div className="cu-paper-bg" aria-hidden="true" />
-                          <div className="cu-gold-frame" aria-hidden="true" />
-                          <div className="cu-safe-inner">
-                            <div className="ph">
-                              <i className="im" style={bgStyle} />
-                            </div>
-                            <div className="cu-text-body">
-                              <div className="no">0{i + 1}</div>
-                              <h3>
-                                <AnimatedWords
-                                  key={`cu-h-${item.id}-${lang}`}
-                                  text={lang === 'hi' ? item.hi : item.en}
-                                  variant="curtain-up"
-                                  baseDelay={0.08}
-                                />
-                              </h3>
-                              <p>
-                                <AnimatedWords
-                                  key={`cu-p-${item.id}-${lang}`}
-                                  text={lang === 'hi' ? item.descHi : item.desc}
-                                  variant="petal-float"
-                                  baseDelay={0.14}
-                                />
-                              </p>
+                      <Fragment key={item.id}>
+                        <article className="cu rv" style={cssVarDelay(i % 3)}>
+                          <div className="cu-frame-wrap">
+                            <div className="cu-paper-bg" aria-hidden="true" />
+                            <div className="cu-gold-frame" aria-hidden="true" />
+                            <div className="cu-safe-inner">
+                              <div className="ph">
+                                <i className="im" style={bgStyle} />
+                              </div>
+                              <div className="cu-text-body">
+                                <div className="no">0{i + 1}</div>
+                                <h3>
+                                  <AnimatedWords
+                                    key={`cu-h-${item.id}-${lang}`}
+                                    text={lang === 'hi' ? item.hi : item.en}
+                                    variant="curtain-up"
+                                    baseDelay={0.08}
+                                  />
+                                </h3>
+                                <p>
+                                  <AnimatedWords
+                                    key={`cu-p-${item.id}-${lang}`}
+                                    text={lang === 'hi' ? item.descHi : item.desc}
+                                    variant="petal-float"
+                                    baseDelay={0.14}
+                                  />
+                                </p>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </article>
+                        </article>
+                        {i < WEDDING_CONFIG.cult.length - 1 && (
+                          <div className="cu-vine-sep" aria-hidden="true">
+                            <img src="/assets/aistudio/image_a8c7511d.png" alt="" />
+                          </div>
+                        )}
+                      </Fragment>
                     );
                   })}
                 </div>
@@ -2293,47 +2435,50 @@ export default function App() {
                   }
                 }}
               >
-                <svg viewBox="0 0 400 290" role="img" aria-label="Route map to the venue">
-                  <rect width="400" height="290" fill="#f1e3d3" />
-                  <path
-                    d="M-10 214C70 168 150 232 230 186S350 150 410 176"
-                    stroke="#c9d9de"
-                    strokeWidth="26"
-                    fill="none"
-                  />
-                  <g stroke="#fbf3ea" strokeWidth="7" fill="none" strokeLinecap="round">
-                    <path d="M0 96H400M126-4V294M262-4V294M0 262L400 36" />
-                  </g>
-                  <g stroke="#e0cdb6" strokeWidth="1.4" fill="none">
-                    <path d="M0 146H400M60-4V294M196-4V294M330-4V294M0 40H400" />
-                  </g>
-                  <g fill="#cfd8b0" opacity=".8">
-                    <rect x="270" y="212" width="90" height="56" rx="4" />
-                    <rect x="18" y="26" width="70" height="46" rx="4" />
-                  </g>
-                  <path
-                    id="rt"
-                    className="route"
-                    pathLength={1}
-                    d="M34 254C80 222 118 168 150 132S228 104 262 80 330 54 348 52"
-                  />
-                  <circle r="4.2" fill="#5a1f35">
-                    <animateMotion dur="7s" repeatCount="indefinite" begin="1s">
-                      <mpath href="#rt" />
-                    </animateMotion>
-                  </circle>
-                  <circle cx="34" cy="254" r="5" fill="#fbf3ea" stroke="#5a1f35" strokeWidth="2" />
-                  <circle cx="348" cy="52" r="6" fill="#b5533c">
-                    <animate attributeName="r" values="6;12;6" dur="2.6s" repeatCount="indefinite" />
-                    <animate attributeName="opacity" values="1;.25;1" dur="2.6s" repeatCount="indefinite" />
-                  </circle>
-                  <circle cx="348" cy="52" r="5" fill="#5a1f35" />
-                  <g fontFamily="Jost,sans-serif" fontSize="8.5" letterSpacing="1.6" fill="#5a1f35">
-                    <text x="44" y="276">{t('mapStation')}</text>
-                    <text x="244" y="44">{t('mapVenue')}</text>
-                    <text x="360" y="20">{t('mapNorth')}</text>
-                  </g>
-                </svg>
+                <div className="vm-map-stage">
+                  <svg viewBox="0 0 400 290" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Route map to the venue">
+                    <rect width="400" height="290" fill="#f1e3d3" />
+                    <path
+                      d="M-10 214C70 168 150 232 230 186S350 150 410 176"
+                      stroke="#c9d9de"
+                      strokeWidth="26"
+                      fill="none"
+                    />
+                    <g stroke="#fbf3ea" strokeWidth="7" fill="none" strokeLinecap="round">
+                      <path d="M0 96H400M126-4V294M262-4V294M0 262L400 36" />
+                    </g>
+                    <g stroke="#e0cdb6" strokeWidth="1.4" fill="none">
+                      <path d="M0 146H400M60-4V294M196-4V294M330-4V294M0 40H400" />
+                    </g>
+                    <g fill="#cfd8b0" opacity=".8">
+                      <rect x="270" y="212" width="90" height="56" rx="4" />
+                      <rect x="18" y="26" width="70" height="46" rx="4" />
+                    </g>
+                    <path
+                      id="rt"
+                      className="route"
+                      pathLength={1}
+                      d="M34 254C80 222 118 168 150 132S228 104 262 80 330 54 348 52"
+                    />
+                    <circle r="4.2" fill="#5a1f35">
+                      <animateMotion dur="7s" repeatCount="indefinite" begin="1s">
+                        <mpath href="#rt" />
+                      </animateMotion>
+                    </circle>
+                    <circle cx="34" cy="254" r="5" fill="#fbf3ea" stroke="#5a1f35" strokeWidth="2" />
+                    <circle cx="348" cy="52" r="6" fill="#b5533c">
+                      <animate attributeName="r" values="6;13;6" dur="2.4s" repeatCount="indefinite" />
+                      <animate attributeName="opacity" values="1;.22;1" dur="2.4s" repeatCount="indefinite" />
+                    </circle>
+                    <circle cx="348" cy="52" r="5" fill="#5a1f35" />
+                    <g fontFamily="Jost,sans-serif" fontSize="8.5" letterSpacing="1.6" fill="#5a1f35">
+                      <text x="44" y="276">{t('mapStation')}</text>
+                      <text x="244" y="44">{t('mapVenue')}</text>
+                      <text x="358" y="22">{t('mapNorth')}</text>
+                    </g>
+                  </svg>
+                </div>
+                <div className="vm-frame-rot" aria-hidden="true" />
               </div>
               <div className="vi">
                 <button
@@ -2351,6 +2496,9 @@ export default function App() {
                     <AnimatedWords key={`ven-addr-${lang}`} text={venueLabel} variant="petal-float" baseDelay={0.2} />
                   </p>
                 </button>
+                <div className="ven-vine-divider rv" style={cssVarDelay(2)} aria-hidden="true">
+                  <img src="/assets/aistudio/image_278559b3.png" alt="" />
+                </div>
                 <div className="ig rv" style={cssVarDelay(3)}>
                   {(
                     [
@@ -2366,6 +2514,7 @@ export default function App() {
                       className={`ig-card${venueAnimActive[card.part] ? ' ven-tap-same' : ''}${activeVenuePart === card.part ? ' ven-active' : ''}`}
                       onClick={() => triggerVenuePart(card.part, card.freq)}
                     >
+                      <span className="ig-card-vine" aria-hidden="true" />
                       <b>{card.label}</b>
                       <span>{card.copy}</span>
                     </button>
@@ -2580,7 +2729,19 @@ export default function App() {
             <div className="gar" data-par=".02" style={{ opacity: 0.9 }} />
             <div className="bt">
               <div className="bl-open-compose rv" style={cssVarDelay(1)}>
+                <span className="bl-plaque-corner tl" aria-hidden="true" />
+                <span className="bl-plaque-corner tr" aria-hidden="true" />
+                <span className="bl-plaque-corner bl-c" aria-hidden="true" />
+                <span className="bl-plaque-corner br" aria-hidden="true" />
+
                 <div className="bl-compose-head">
+                  <div className="bl-compose-crest" aria-hidden="true">
+                    <span className="bl-crest-line" />
+                    <span className="bl-crest-medallion">
+                      <Feather size={15} strokeWidth={1.75} />
+                    </span>
+                    <span className="bl-crest-line" />
+                  </div>
                   <div className="k">
                     <AnimatedWords text={t('bk')} variant="letter-track" baseDelay={0.06} />
                   </div>
@@ -2606,31 +2767,55 @@ export default function App() {
                   </div>
                 ) : (
                   <form className="bl-input-form" onSubmit={handleWishSubmit}>
-                    <div>
-                      <label htmlFor="wn">{t('nm')}</label>
-                      <input
-                        type="text"
-                        id="wn"
-                        maxLength={28}
-                        autoComplete="name"
-                        value={wishName}
-                        onChange={(e) => setWishName(e.target.value)}
-                      />
+                    <div className="bl-field">
+                      <label htmlFor="wn" className="bl-field-label">
+                        <Flower2 size={11} strokeWidth={1.9} aria-hidden="true" />
+                        <span>{t('nm')}</span>
+                      </label>
+                      <div className="bl-field-box">
+                        <input
+                          type="text"
+                          id="wn"
+                          maxLength={28}
+                          autoComplete="name"
+                          placeholder={lang === 'hi' ? 'आपका शुभ नाम...' : 'Your good name...'}
+                          value={wishName}
+                          onChange={(e) => setWishName(e.target.value)}
+                        />
+                        <span className="bl-field-bar" aria-hidden="true" />
+                      </div>
                     </div>
-                    <div>
-                      <label htmlFor="wm">{t('ms')}</label>
-                      <textarea
-                        id="wm"
-                        rows={2}
-                        maxLength={110}
-                        required
-                        value={wishMsg}
-                        onChange={(e) => setWishMsg(e.target.value)}
-                      />
+                    <div className="bl-field">
+                      <div className="bl-field-top">
+                        <label htmlFor="wm" className="bl-field-label">
+                          <Feather size={11} strokeWidth={1.9} aria-hidden="true" />
+                          <span>{t('ms')}</span>
+                        </label>
+                        <span className="bl-char-count" aria-live="polite">
+                          {wishMsg.length}/110
+                        </span>
+                      </div>
+                      <div className="bl-field-box">
+                        <textarea
+                          id="wm"
+                          rows={3}
+                          maxLength={110}
+                          required
+                          placeholder={
+                            lang === 'hi'
+                              ? 'ऋषभ एवं अक्षिता के लिए मंगलकामनाएँ लिखें...'
+                              : 'Write a heartfelt blessing for Rishabh & Akshita...'
+                          }
+                          value={wishMsg}
+                          onChange={(e) => setWishMsg(e.target.value)}
+                        />
+                        <span className="bl-field-bar" aria-hidden="true" />
+                      </div>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'center' }}>
-                      <button className="btn solid" type="submit">
-                        {t('lb')}
+                    <div className="bl-submit-row">
+                      <button className="btn solid bl-submit-btn" type="submit">
+                        <Feather size={13} strokeWidth={1.85} aria-hidden="true" />
+                        <span>{t('lb')}</span>
                       </button>
                     </div>
                   </form>
