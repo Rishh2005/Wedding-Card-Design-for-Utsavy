@@ -302,20 +302,20 @@ const RoyalWeddingClock = memo(function RoyalWeddingClock({ lang }: { lang: Lang
               y1={idx % 3 === 0 ? '11' : '13'}
               x2="60"
               y2={idx % 3 === 0 ? '18' : '16.5'}
-              stroke={idx % 3 === 0 ? '#5a1f35' : '#9b4125'}
+              stroke={idx % 3 === 0 ? '#6c181b' : '#9b4125'}
               strokeWidth={idx % 3 === 0 ? '2' : '1.15'}
               strokeLinecap="round"
               transform={`rotate(${deg} 60 60)`}
             />
           ))}
-          <text x="60" y="29.5" textAnchor="middle" fill="#5a1f35" fontSize="8" fontWeight="600" fontFamily="serif" fontStyle="italic">
+          <text x="60" y="29.5" textAnchor="middle" fill="#6c181b" fontSize="8" fontWeight="600" fontFamily="serif" fontStyle="italic">
             XII
           </text>
-          <text x="60" y="96" textAnchor="middle" fill="#5a1f35" fontSize="8" fontWeight="600" fontFamily="serif" fontStyle="italic">
+          <text x="60" y="96" textAnchor="middle" fill="#6c181b" fontSize="8" fontWeight="600" fontFamily="serif" fontStyle="italic">
             VI
           </text>
           <g transform={`rotate(${hourDeg} 60 60)`}>
-            <line x1="60" y1="63" x2="60" y2="34" stroke="#481326" strokeWidth="2.8" strokeLinecap="round" />
+            <line x1="60" y1="63" x2="60" y2="34" stroke="#631410" strokeWidth="2.8" strokeLinecap="round" />
           </g>
           <g transform={`rotate(${minDeg} 60 60)`}>
             <line x1="60" y1="64" x2="60" y2="23" stroke="#9b4125" strokeWidth="1.9" strokeLinecap="round" />
@@ -427,25 +427,20 @@ export default function App() {
   const [activeFamIdx, setActiveFamIdx] = useState<number | null>(null);
   const [activeEventIdx, setActiveEventIdx] = useState<number | null>(null);
   const [openAllEvents, setOpenAllEvents] = useState(false);
-  const [hoveredEventIdx, setHoveredEventIdx] = useState<number | null>(null);
   const [activeEvDay, setActiveEvDay] = useState<number | null>(null);
   const [motifPulse, setMotifPulse] = useState<Partial<Record<MotifSoundId, number>>>({});
-  const suppressedHoverEventRef = useRef<number | null>(null);
 
   // Refs (non-rerendering high-frequency animation & pointer refs)
   const filmRef = useRef<HTMLElement | null>(null);
   const scrollBarRef = useRef<HTMLDivElement | null>(null);
   const eventsListRef = useRef<HTMLDivElement | null>(null);
-  const frontCardRef = useRef<HTMLElement | null>(null);
   const pointerTargetRef = useRef<{ x: number; y: number; active: boolean }>({ x: 0, y: 0, active: false });
   const pointerCurrentRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const scrollVelTargetRef = useRef(0);
-  const scrollVelCurrentRef = useRef(0);
-  const lastVelScrollYRef = useRef(0);
   const wakeFramesRef = useRef<(() => void) | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const motesRunningRef = useRef(false);
+  const motesCleanupRef = useRef<(() => void) | null>(null);
   const rsvpNameInputRef = useRef<HTMLInputElement | null>(null);
   const khammaTimerRef = useRef<number | null>(null);
   const lastMotifSoundTimeRef = useRef<Partial<Record<MotifSoundId, number>>>({});
@@ -814,7 +809,9 @@ export default function App() {
     });
 
     let lastDraw = 0;
+    let motesRaf = 0;
     const loop = (now: number) => {
+      if (!motesRunningRef.current) return;
       if (!document.hidden && now - lastDraw >= 32) {
         lastDraw = now;
         const w = cv.width;
@@ -831,7 +828,7 @@ export default function App() {
             motes.pop();
           }
         }
-        if (motes.length < 22 && Math.random() < 0.28) motes.push(spawn());
+        if (motes.length < 20 && Math.random() < 0.25) motes.push(spawn());
 
         if (motes.length > 0) {
           cx.fillStyle = '#f3d27a';
@@ -854,9 +851,16 @@ export default function App() {
           cx.fill();
         }
       }
-      requestAnimationFrame(loop);
+      motesRaf = window.requestAnimationFrame(loop);
     };
-    requestAnimationFrame(loop);
+    motesRaf = window.requestAnimationFrame(loop);
+
+    motesCleanupRef.current = () => {
+      motesRunningRef.current = false;
+      if (motesRaf) window.cancelAnimationFrame(motesRaf);
+      window.removeEventListener('resize', resize);
+      motesCleanupRef.current = null;
+    };
   };
 
   const cancelSlowOpen = () => {
@@ -916,6 +920,7 @@ export default function App() {
 
     return () => {
       cancelSlowOpen();
+      motesCleanupRef.current?.();
       wishTimersRef.current.forEach((id) => window.clearTimeout(id));
       if (khammaTimerRef.current !== null) window.clearTimeout(khammaTimerRef.current);
       if (storyTapTimerRef.current !== null) window.clearTimeout(storyTapTimerRef.current);
@@ -945,30 +950,11 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showThankPopup, activeBlessingIdx]);
 
-  // On-demand 60fps RAF loop for visible-section tilt, scroll-driven Gate & Page 8 Horizontal Panorama (zero #film CSS var cascades, sleeps when idle)
+  // On-demand 60fps RAF loop for hero pointer depth, scroll-driven Gate & Page 8 Horizontal Panorama (zero CSS-transition conflicts, sleeps when idle)
   useEffect(() => {
     const tiltRoot = filmRef.current;
-    const tiltTargets = tiltRoot
-      ? {
-          hzPg: tiltRoot.querySelector<HTMLElement>('.pg.hero'),
-          hz: tiltRoot.querySelector<HTMLElement>('.pg.hero .hz'),
-          famPg: tiltRoot.querySelector<HTMLElement>('.pg.fam'),
-          famBgl: tiltRoot.querySelector<HTMLElement>('.pg.fam .bgl'),
-          fm: tiltRoot.querySelector<HTMLElement>('.pg.fam .fm'),
-          waPg: tiltRoot.querySelector<HTMLElement>('.pg.wa'),
-          waBgl: tiltRoot.querySelector<HTMLElement>('.pg.wa .bgl'),
-          az: tiltRoot.querySelector<HTMLElement>('.pg.wa .az'),
-          galPg: tiltRoot.querySelector<HTMLElement>('.pg.gal'),
-          bookWrap: tiltRoot.querySelector<HTMLElement>('.pg.gal .book-wrap'),
-          venPg: tiltRoot.querySelector<HTMLElement>('.pg.ven'),
-          vi: tiltRoot.querySelector<HTMLElement>('.pg.ven .vi'),
-          rsPg: tiltRoot.querySelector<HTMLElement>('.pg.rs'),
-          rsBgl: tiltRoot.querySelector<HTMLElement>('.pg.rs .bgl'),
-          rf: tiltRoot.querySelector<HTMLElement>('.pg.rs .rf'),
-          endPg: tiltRoot.querySelector<HTMLElement>('.pg.end'),
-          ez: tiltRoot.querySelector<HTMLElement>('.pg.end .ez'),
-        }
-      : null;
+    const hzPg = tiltRoot?.querySelector<HTMLElement>('.pg.hero') ?? null;
+    const hz = tiltRoot?.querySelector<HTMLElement>('.pg.hero .hz') ?? null;
 
     let raf = 0;
     let prevGate = -1;
@@ -978,106 +964,39 @@ export default function App() {
       raf = 0;
       let needsNextFrame = false;
 
-      // 0. Pointer & Scroll-reactive GPU transforms ONLY on currently visible sections
-      if (!reduceMotion && tiltTargets) {
-        const tgtX = pointerTargetRef.current.active ? pointerTargetRef.current.x : 0;
-        const tgtY = pointerTargetRef.current.active ? pointerTargetRef.current.y : 0;
+      // 0. Gentle 2D pointer parallax only on visible hero copy (no conflicting CSS transform transitions)
+      if (!reduceMotion && hz && hzPg) {
+        const isHeroVisible = hzPg.classList.contains('in-view') && hzPg.classList.contains('opened');
+        const tgtX = isHeroVisible && pointerTargetRef.current.active ? pointerTargetRef.current.x : 0;
+        const tgtY = isHeroVisible && pointerTargetRef.current.active ? pointerTargetRef.current.y : 0;
 
-        pointerCurrentRef.current.x += (tgtX - pointerCurrentRef.current.x) * 0.12;
-        pointerCurrentRef.current.y += (tgtY - pointerCurrentRef.current.y) * 0.12;
-
-        scrollVelTargetRef.current *= 0.84;
-        scrollVelCurrentRef.current += (scrollVelTargetRef.current - scrollVelCurrentRef.current) * 0.2;
+        pointerCurrentRef.current.x += (tgtX - pointerCurrentRef.current.x) * 0.14;
+        pointerCurrentRef.current.y += (tgtY - pointerCurrentRef.current.y) * 0.14;
 
         const dx = tgtX - pointerCurrentRef.current.x;
         const dy = tgtY - pointerCurrentRef.current.y;
-        const velMag = Math.abs(scrollVelCurrentRef.current) + Math.abs(scrollVelTargetRef.current);
 
-        if (Math.abs(dx) > 0.002 || Math.abs(dy) > 0.002 || velMag > 0.004) {
+        if (Math.abs(dx) > 0.002 || Math.abs(dy) > 0.002) {
           needsNextFrame = true;
         } else {
           pointerCurrentRef.current.x = tgtX;
           pointerCurrentRef.current.y = tgtY;
-          scrollVelTargetRef.current = 0;
-          scrollVelCurrentRef.current = 0;
         }
 
         const mx = Math.abs(pointerCurrentRef.current.x) < 0.002 ? 0 : pointerCurrentRef.current.x;
         const my = Math.abs(pointerCurrentRef.current.y) < 0.002 ? 0 : pointerCurrentRef.current.y;
-        const sv = Math.abs(scrollVelCurrentRef.current) < 0.002 ? 0 : scrollVelCurrentRef.current;
-        const hasTilt = mx !== 0 || my !== 0;
 
-        if (tiltTargets.hz) {
-          tiltTargets.hz.style.transform =
-            tiltTargets.hzPg?.classList.contains('on') && hasTilt
-              ? `translate3d(${(mx * 9).toFixed(1)}px, calc(-50% + ${(my * 7).toFixed(1)}px), 0)`
-              : '';
-        }
-        if (tiltTargets.famPg?.classList.contains('on')) {
-          if (tiltTargets.famBgl) {
-            tiltTargets.famBgl.style.transform = hasTilt
-              ? `scale(1.06) translate3d(${(mx * -12).toFixed(1)}px, ${(my * -10).toFixed(1)}px, 0)`
-              : '';
-          }
-          if (tiltTargets.fm) {
-            tiltTargets.fm.style.transform =
-              hasTilt || sv !== 0
-                ? `perspective(1400px) rotateY(${(mx * 2.6).toFixed(2)}deg) rotateX(${(my * -2).toFixed(2)}deg) translate3d(0, ${(sv * -8).toFixed(1)}px, 0)`
-                : '';
-          }
-        }
-        if (tiltTargets.waPg?.classList.contains('on')) {
-          if (tiltTargets.waBgl) {
-            tiltTargets.waBgl.style.transform = hasTilt
-              ? `scale(1.02) translate3d(${(mx * -8).toFixed(1)}px, ${(my * -7).toFixed(1)}px, 0)`
-              : '';
-          }
-          if (tiltTargets.az) {
-            tiltTargets.az.style.transform = hasTilt
-              ? `perspective(1200px) rotateY(${(mx * 3.2).toFixed(2)}deg) rotateX(${(my * -2.6).toFixed(2)}deg)`
-              : '';
-          }
-        }
-        if (tiltTargets.bookWrap) {
-          const bookTarget = tiltTargets.bookWrap.querySelector<HTMLElement>('.book-spread, .book-single');
-          if (bookTarget) {
-            bookTarget.style.transform =
-              tiltTargets.galPg?.classList.contains('on') && hasTilt
-                ? `perspective(2200px) rotateY(${(mx * 4.5).toFixed(2)}deg) rotateX(${(my * -3.5).toFixed(2)}deg)`
-                : '';
-          }
-        }
-        if (tiltTargets.vi) {
-          tiltTargets.vi.style.transform =
-            tiltTargets.venPg?.classList.contains('on') && hasTilt
-              ? `perspective(1800px) rotateY(${(mx * 3.5).toFixed(2)}deg) rotateX(${(my * -2.5).toFixed(2)}deg)`
-              : '';
-        }
-        if (tiltTargets.rsBgl) {
-          tiltTargets.rsBgl.style.transform =
-            tiltTargets.rsPg?.classList.contains('on') && hasTilt
-              ? `translate3d(${(mx * 10).toFixed(1)}px, ${(my * -8).toFixed(1)}px, 0)`
-              : '';
-        }
-        if (tiltTargets.rf) {
-          tiltTargets.rf.style.transform =
-            tiltTargets.rsPg?.classList.contains('on') && hasTilt
-              ? `perspective(1400px) rotateY(${(mx * 2.2).toFixed(2)}deg) rotateX(${(my * -1.8).toFixed(2)}deg)`
-              : '';
-        }
-        if (tiltTargets.ez) {
-          tiltTargets.ez.style.transform =
-            tiltTargets.endPg?.classList.contains('on') && hasTilt
-              ? `perspective(1400px) rotateY(${(mx * 2.4).toFixed(2)}deg) rotateX(${(my * -2).toFixed(2)}deg)`
-              : '';
-        }
+        hz.style.transform =
+          isHeroVisible && (mx !== 0 || my !== 0)
+            ? `translate3d(${(mx * 8).toFixed(1)}px, calc(-50% + ${(my * 6).toFixed(1)}px), 0)`
+            : '';
       }
 
       // 1. Scroll-driven Gate Open/Close animation
       const gateTgt = gateTargetRef.current;
       const gateCur = reduceMotion
         ? gateTgt
-        : gateCurrentRef.current + (gateTgt - gateCurrentRef.current) * 0.14;
+        : gateCurrentRef.current + (gateTgt - gateCurrentRef.current) * 0.16;
       const p = Math.abs(gateTgt - gateCur) < 0.0008 ? gateTgt : gateCur;
       gateCurrentRef.current = p;
       if (p !== gateTgt) needsNextFrame = true;
@@ -1106,6 +1025,7 @@ export default function App() {
           const gateOp = p <= 0.5 ? 1 : Math.max(0, Math.min(1, 1 - (p - 0.5) / 0.5));
           gateRef.current.style.opacity = gateOp.toFixed(3);
           gateRef.current.style.pointerEvents = p > 0.58 ? 'none' : 'auto';
+          gateRef.current.style.visibility = p >= 0.99 ? 'hidden' : 'visible';
         }
 
         if (p >= 0.24 && !heroOpenedRef.current) {
@@ -1125,7 +1045,7 @@ export default function App() {
       const sticky = culStickyRef.current;
       if (track && sticky) {
         const tgt = culPanTargetRef.current;
-        const cur = reduceMotion ? tgt : culPanCurrentRef.current + (tgt - culPanCurrentRef.current) * 0.14;
+        const cur = reduceMotion ? tgt : culPanCurrentRef.current + (tgt - culPanCurrentRef.current) * 0.16;
         const nextCul = Math.abs(tgt - cur) < 0.001 ? tgt : cur;
         culPanCurrentRef.current = nextCul;
         if (nextCul !== tgt) needsNextFrame = true;
@@ -1180,40 +1100,49 @@ export default function App() {
     };
   }, [reduceMotion]);
 
-  // Vertical Scroll Observer, Page-to-Page Transitions, Gate Progress, Event Focus & Cached Parallax
+  // Vertical Scroll Observer (latches .on on entry so pages stay crisp, toggles .in-view to pause offscreen loops)
   useEffect(() => {
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             entry.target.classList.add('on');
-          } else if (entry.boundingClientRect.top > window.innerHeight * 0.96) {
-            entry.target.classList.remove('on');
+            io.unobserve(entry.target);
           }
         }
       },
-      { threshold: 0.1, rootMargin: '0px 0px -6% 0px' }
+      { threshold: 0.04, rootMargin: '6% 0px 0px 0px' }
     );
 
     const pageIo = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          entry.target.classList.toggle('on', entry.isIntersecting);
+          entry.target.classList.toggle('in-view', entry.isIntersecting);
+          if (entry.isIntersecting) {
+            entry.target.classList.add('on');
+          }
         }
       },
-      { threshold: 0.14, rootMargin: '0px 0px -6% 0px' }
+      { threshold: 0.03, rootMargin: '6% 0px 2% 0px' }
     );
 
     const tallPageIo = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          entry.target.classList.toggle('on', entry.isIntersecting);
+          entry.target.classList.toggle('in-view', entry.isIntersecting);
+          if (entry.isIntersecting) {
+            entry.target.classList.add('on');
+          }
         }
       },
-      { threshold: 0.03, rootMargin: '0px 0px -4% 0px' }
+      { threshold: 0.01, rootMargin: '8% 0px 2% 0px' }
     );
 
-    document.querySelectorAll('.rv, .ec-book, .fr, .cu').forEach((el) => io.observe(el));
+    document.querySelectorAll('.rv, .ec-book, .fr, .cu').forEach((el) => {
+      if (!el.classList.contains('on')) {
+        io.observe(el);
+      }
+    });
     document.querySelectorAll('.pg').forEach((el) => {
       if (el.classList.contains('evp') || el.classList.contains('cul') || el.classList.contains('bl')) {
         tallPageIo.observe(el);
@@ -1252,10 +1181,6 @@ export default function App() {
         scrollBarRef.current.style.transform = `scaleX(${prog.toFixed(4)})`;
       }
 
-      const rawVel = (y - lastVelScrollYRef.current) / 36;
-      lastVelScrollYRef.current = y;
-      scrollVelTargetRef.current = Math.max(-1, Math.min(1, rawVel));
-
       const gateSpan = Math.max(280, vh * 0.72);
       gateTargetRef.current = Math.max(0, Math.min(1, y / gateSpan));
 
@@ -1288,12 +1213,12 @@ export default function App() {
         }
       }
 
-      // Pass 2: Batch all DOM style writes
+      // Pass 2: Batch all DOM style writes (uses CSS `translate` so `@keyframes` transform rotations never collide)
       if (nextCulPan !== null) {
         culPanTargetRef.current = nextCulPan;
       }
       for (let i = 0; i < parWrites.length; i++) {
-        parWrites[i].el.style.transform = `translate3d(0, ${parWrites[i].ty}px, 0)`;
+        parWrites[i].el.style.translate = `0 ${parWrites[i].ty}px`;
       }
 
       wakeFramesRef.current?.();
@@ -1393,22 +1318,6 @@ export default function App() {
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
       triggerStorySwipe('left', undefined, 'right');
-    }
-  };
-
-  const onDeckPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (reduceMotion || e.pointerType === 'touch' || isDraggingCard || flyingDir || !frontCardRef.current) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
-    const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
-    const rx = (-ny * 5.2).toFixed(2);
-    const ry = (nx * 6.2).toFixed(2);
-    frontCardRef.current.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) translateZ(8px)`;
-  };
-
-  const onDeckPointerLeave = () => {
-    if (frontCardRef.current && !isDraggingCard && !flyingDir) {
-      frontCardRef.current.style.transform = '';
     }
   };
 
@@ -1901,8 +1810,6 @@ export default function App() {
                 role="region"
                 aria-label="Story chapters — tap left or right side to turn"
                 onKeyDown={onDeckKeyDown}
-                onPointerMove={onDeckPointerMove}
-                onPointerLeave={onDeckPointerLeave}
               >
                 {WEDDING_CONFIG.story.map((s, i) => {
                   const rel = (i - storyIdx + totalStories) % totalStories;
@@ -1923,7 +1830,6 @@ export default function App() {
                   return (
                     <article
                       key={s[1]}
-                      ref={rel === 0 ? frontCardRef : undefined}
                       className={`swipe-card ${stateClass} ${isDraggingCard && rel === 0 ? 'dragging' : ''} ${flyClass}`.trim()}
                       style={cardMotionStyle}
                       onPointerDown={rel === 0 ? onCardPointerDown : undefined}
@@ -2095,8 +2001,7 @@ export default function App() {
                   timeZone: 'UTC',
                 });
                 const isPinnedOpen = activeEventIdx === evIdx;
-                const isHoveredOpen = hoveredEventIdx === evIdx;
-                const isOpen = openAllEvents || isPinnedOpen || isHoveredOpen;
+                const isOpen = openAllEvents || isPinnedOpen;
                 const isDayHighlighted = activeEvDay !== null && activeEvDay === ev.o;
                 const pairedMotif = MID_DATE_MOTIFS[evIdx];
 
@@ -2356,18 +2261,18 @@ export default function App() {
                       pathLength={1}
                       d="M34 254C80 222 118 168 150 132S228 104 262 80 330 54 348 52"
                     />
-                    <circle r="4.2" fill="#5a1f35">
+                    <circle r="4.2" fill="#6c181b">
                       <animateMotion dur="7s" repeatCount="indefinite" begin="1s">
                         <mpath href="#rt" />
                       </animateMotion>
                     </circle>
-                    <circle cx="34" cy="254" r="5" fill="#fbf3ea" stroke="#5a1f35" strokeWidth="2" />
+                    <circle cx="34" cy="254" r="5" fill="#fbf3ea" stroke="#6c181b" strokeWidth="2" />
                     <circle cx="348" cy="52" r="6" fill="#b5533c">
                       <animate attributeName="r" values="6;13;6" dur="2.4s" repeatCount="indefinite" />
                       <animate attributeName="opacity" values="1;.22;1" dur="2.4s" repeatCount="indefinite" />
                     </circle>
-                    <circle cx="348" cy="52" r="5" fill="#5a1f35" />
-                    <g fontFamily="Jost,sans-serif" fontSize="8.5" letterSpacing="1.6" fill="#5a1f35">
+                    <circle cx="348" cy="52" r="5" fill="#6c181b" />
+                    <g fontFamily="Cinzel, serif" fontSize="8" fontWeight="600" letterSpacing="1.3" fill="#6c181b">
                       <text x="44" y="276">{t('mapStation')}</text>
                       <text x="244" y="44">{t('mapVenue')}</text>
                       <text x="358" y="22">{t('mapNorth')}</text>
@@ -2425,6 +2330,9 @@ export default function App() {
                   <span className="k ven-tap-hint">{t('venueTapHint')}</span>
                 </div>
               </div>
+            </div>
+            <div className="ven-footer-feather rv" style={cssVarDelay(4)} aria-hidden="true">
+              <img src="/assets/aistudio/image_de890475.png" alt="" />
             </div>
           </section>
 
