@@ -447,13 +447,6 @@ export default function App() {
   const motesRunningRef = useRef(false);
   const rsvpNameInputRef = useRef<HTMLInputElement | null>(null);
   const khammaTimerRef = useRef<number | null>(null);
-  const venFooterRef = useRef<HTMLElement | null>(null);
-  const venFeatherRef = useRef<HTMLButtonElement | null>(null);
-  const featherImgRef = useRef<HTMLImageElement | null>(null);
-  const featherActiveRef = useRef(false);
-  const featherBurstTimerRef = useRef<number | null>(null);
-  const lastWindTimeRef = useRef(0);
-  const prevFeatherDistRef = useRef(9999);
   const lastMotifSoundTimeRef = useRef<Partial<Record<MotifSoundId, number>>>({});
 
   const reduceMotion =
@@ -601,64 +594,6 @@ export default function App() {
       }
     } catch {
       // Ignore speech synthesis errors
-    }
-  };
-
-  // Sculpted Courtyard Breeze / Wind Sound for Venue Peacock Feather
-  const playFeatherWind = (intensity = 0.75) => {
-    try {
-      const a = getAudioCtx();
-      if (a.state === 'suspended') {
-        void a.resume();
-      }
-      const dur = 1.45;
-      const sampleRate = a.sampleRate || 44100;
-      const frameCount = Math.floor(sampleRate * dur);
-      const buffer = a.createBuffer(1, frameCount, sampleRate);
-      const data = buffer.getChannelData(0);
-      let b0 = 0;
-      let b1 = 0;
-      let b2 = 0;
-      for (let i = 0; i < frameCount; i++) {
-        const white = Math.random() * 2 - 1;
-        b0 = 0.997 * b0 + white * 0.029;
-        b1 = 0.985 * b1 + white * 0.032;
-        b2 = 0.95 * b2 + white * 0.048;
-        data[i] = (b0 + b1 + b2 + white * 0.06) * 0.42;
-      }
-
-      const src = a.createBufferSource();
-      src.buffer = buffer;
-
-      const bandpass = a.createBiquadFilter();
-      bandpass.type = 'bandpass';
-      bandpass.Q.value = 1.55;
-
-      const lowpass = a.createBiquadFilter();
-      lowpass.type = 'lowpass';
-
-      const gain = a.createGain();
-      const now = a.currentTime;
-      const peakGain = 0.08 + Math.min(1, Math.max(0.2, intensity)) * 0.14;
-
-      bandpass.frequency.setValueAtTime(220, now);
-      bandpass.frequency.exponentialRampToValueAtTime(520 + intensity * 420, now + 0.42);
-      bandpass.frequency.exponentialRampToValueAtTime(210, now + dur);
-
-      lowpass.frequency.setValueAtTime(750, now);
-      lowpass.frequency.exponentialRampToValueAtTime(1600, now + 0.45);
-      lowpass.frequency.exponentialRampToValueAtTime(480, now + dur);
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.34);
-      gain.gain.exponentialRampToValueAtTime(peakGain * 0.6, now + 0.72);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-
-      src.connect(bandpass).connect(lowpass).connect(gain).connect(a.destination);
-      src.start(now);
-      src.stop(now + dur + 0.05);
-    } catch {
-      // Ignore Web Audio blocks prior to gesture
     }
   };
 
@@ -983,7 +918,6 @@ export default function App() {
       wishTimersRef.current.forEach((id) => window.clearTimeout(id));
       if (khammaTimerRef.current !== null) window.clearTimeout(khammaTimerRef.current);
       if (storyTapTimerRef.current !== null) window.clearTimeout(storyTapTimerRef.current);
-      if (featherBurstTimerRef.current !== null) window.clearTimeout(featherBurstTimerRef.current);
       if (blFlipTimerRef.current !== null) window.clearTimeout(blFlipTimerRef.current);
       mq.removeEventListener('change', onMq);
       window.removeEventListener('wheel', onManualCancel);
@@ -1477,7 +1411,7 @@ export default function App() {
     }
   };
 
-  // Venue tap animations & zero-rerender feather cursor-breeze wind sound
+  // Venue tap animations
   const triggerVenuePart = (part: VenuePart, freq: number) => {
     setActiveVenuePart(part);
     setVenueAnimActive((prev) => ({ ...prev, [part]: false }));
@@ -1487,67 +1421,6 @@ export default function App() {
       });
     });
     playTone(freq, 0.08, 0.72);
-  };
-
-  const setFeatherTransform = (x: number, y: number, rot: number, active: boolean) => {
-    if (featherImgRef.current && !reduceMotion) {
-      featherImgRef.current.style.transform = active
-        ? `translate3d(${x}px, ${y}px, 0) rotate(${rot}deg)`
-        : '';
-    }
-    if (venFooterRef.current && featherActiveRef.current !== active) {
-      featherActiveRef.current = active;
-      venFooterRef.current.classList.toggle('breeze-on', active);
-    }
-  };
-
-  const triggerFeatherBreezeBurst = () => {
-    playFeatherWind(0.95);
-    setFeatherTransform(8, -5, 14, true);
-    if (featherBurstTimerRef.current !== null) window.clearTimeout(featherBurstTimerRef.current);
-    featherBurstTimerRef.current = window.setTimeout(() => {
-      setFeatherTransform(0, 0, 0, false);
-      featherBurstTimerRef.current = null;
-    }, 850);
-  };
-
-  const handleVenuePointerMove = (e: PointerEvent<HTMLElement>) => {
-    const featherEl = venFeatherRef.current;
-    if (!featherEl) return;
-    const rect = featherEl.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const dx = e.clientX - cx;
-    const dy = e.clientY - cy;
-    const dist = Math.hypot(dx, dy);
-    const radius = 290;
-
-    if (dist < radius) {
-      const strength = Math.max(0, 1 - dist / radius);
-      const normX = -dx / Math.max(42, dist);
-      const normY = -dy / Math.max(42, dist);
-      setFeatherTransform(
-        Number((normX * strength * 16).toFixed(1)),
-        Number((normY * strength * 7).toFixed(1)),
-        Number((normX * strength * 18).toFixed(1)),
-        true
-      );
-
-      const movingToward = dist < prevFeatherDistRef.current - 2;
-      const now = performance.now();
-      if ((movingToward || dist < 115) && now - lastWindTimeRef.current > 680) {
-        lastWindTimeRef.current = now;
-        playFeatherWind(Math.max(0.45, strength));
-      }
-    } else if (featherActiveRef.current) {
-      setFeatherTransform(0, 0, 0, false);
-    }
-    prevFeatherDistRef.current = dist;
-  };
-
-  const handleVenuePointerLeave = () => {
-    prevFeatherDistRef.current = 9999;
-    setFeatherTransform(0, 0, 0, false);
   };
 
   // Page 8 Cursor Left-to-Right & Kalash Button Pan Handlers
@@ -2412,13 +2285,8 @@ export default function App() {
             </div>
           </section>
 
-          {/* 09 · Venue (Rajasthani Paisley Background + Unified Golden Tap Animation + Interactive Wind-Sway Feather Footer) */}
-          <section
-            className="pg ven"
-            data-t="Venue"
-            onPointerMove={handleVenuePointerMove}
-            onPointerLeave={handleVenuePointerLeave}
-          >
+          {/* 09 · Venue (Rajasthani Paisley Background + Horizontal Framed Route Map & Clean Editorial Venue Details) */}
+          <section className="pg ven" data-t="Venue">
             <div className="ven-bg" aria-hidden="true" />
             <div className="un" aria-hidden="true" />
             <div className="ven-inner">
@@ -2496,9 +2364,6 @@ export default function App() {
                     <AnimatedWords key={`ven-addr-${lang}`} text={venueLabel} variant="petal-float" baseDelay={0.2} />
                   </p>
                 </button>
-                <div className="ven-vine-divider rv" style={cssVarDelay(2)} aria-hidden="true">
-                  <img src="/assets/aistudio/image_278559b3.png" alt="" />
-                </div>
                 <div className="ig rv" style={cssVarDelay(3)}>
                   {(
                     [
@@ -2514,7 +2379,6 @@ export default function App() {
                       className={`ig-card${venueAnimActive[card.part] ? ' ven-tap-same' : ''}${activeVenuePart === card.part ? ' ven-active' : ''}`}
                       onClick={() => triggerVenuePart(card.part, card.freq)}
                     >
-                      <span className="ig-card-vine" aria-hidden="true" />
                       <b>{card.label}</b>
                       <span>{card.copy}</span>
                     </button>
@@ -2528,24 +2392,6 @@ export default function App() {
                 </div>
               </div>
             </div>
-            <footer ref={venFooterRef} className="ven-footer rv" style={cssVarDelay(2)}>
-              <span className="ven-footer-rule" aria-hidden="true" />
-              <button
-                ref={venFeatherRef}
-                type="button"
-                className="ven-feather-btn"
-                aria-label="Gentle peacock feather breeze"
-                onClick={triggerFeatherBreezeBurst}
-              >
-                <span className="ven-breeze-wave" aria-hidden="true" />
-                <img
-                  ref={featherImgRef}
-                  src="/assets/aistudio/image_de890475.png"
-                  alt="Peacock feather crest"
-                />
-              </button>
-              <span className="ven-footer-rule" aria-hidden="true" />
-            </footer>
           </section>
 
           {/* 09 · Moments from our Sagai (3D Keepsake Book Flip Album) */}
@@ -2729,11 +2575,6 @@ export default function App() {
             <div className="gar" data-par=".02" style={{ opacity: 0.9 }} />
             <div className="bt">
               <div className="bl-open-compose rv" style={cssVarDelay(1)}>
-                <span className="bl-plaque-corner tl" aria-hidden="true" />
-                <span className="bl-plaque-corner tr" aria-hidden="true" />
-                <span className="bl-plaque-corner bl-c" aria-hidden="true" />
-                <span className="bl-plaque-corner br" aria-hidden="true" />
-
                 <div className="bl-compose-head">
                   <div className="bl-compose-crest" aria-hidden="true">
                     <span className="bl-crest-line" />
