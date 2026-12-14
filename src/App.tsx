@@ -426,6 +426,7 @@ export default function App() {
 
   const [activeFamIdx, setActiveFamIdx] = useState<number | null>(null);
   const [activeEventIdx, setActiveEventIdx] = useState<number | null>(null);
+  const [openAllEvents, setOpenAllEvents] = useState(false);
   const [hoveredEventIdx, setHoveredEventIdx] = useState<number | null>(null);
   const [activeEvDay, setActiveEvDay] = useState<number | null>(null);
   const [motifPulse, setMotifPulse] = useState<Partial<Record<MotifSoundId, number>>>({});
@@ -1656,7 +1657,7 @@ export default function App() {
         aria-label="Switch language"
         onClick={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
       >
-        {lang === 'en' ? 'हिन्दी' : 'English'}
+        {t('langSwitchLabel')}
       </button>
 
       {/* Vertical Scroll Invitation */}
@@ -1691,6 +1692,9 @@ export default function App() {
                       onClick={openWithSound}
                     >
                       <img src="/assets/aistudio/image_3f3d3ad2.png" alt="Tap golden lotus mandala to open invitation" />
+                    </button>
+                    <button type="button" className="btn solid gate-open-btn" onClick={openWithSound}>
+                      {t('inv')}
                     </button>
                   </div>
                 </div>
@@ -1797,12 +1801,12 @@ export default function App() {
 
           {/* 03 · The Wedding Day (Split Gate Opening + Royal Celestial Clock, Muhurat Timings & Live Countdown) */}
           <section className="pg wa" data-t="The Wedding Day">
-            <div className="split-door-overlay wa-doors" aria-hidden="true">
-              <span className="split-left" />
-              <span className="split-right" />
-            </div>
             <div className="pg-stage warm">
               <div className="folio">
+                <div className="split-door-overlay wa-doors" aria-hidden="true">
+                  <span className="split-left" />
+                  <span className="split-right" />
+                </div>
                 <div className="bgl" />
                 <div className="wa-celestial-outer" aria-hidden="true" />
                 <div className="wa-aura-ring" aria-hidden="true" />
@@ -1996,33 +2000,40 @@ export default function App() {
               <div className="deck-controls">
                 <button
                   type="button"
-                  className="icon-nav-btn story-nav-btn left"
+                  className="icon-nav-btn story-nav-btn left senior-nav-btn"
                   aria-label={t('prevStory')}
                   onClick={() => triggerStorySwipe('right', undefined, 'left')}
                 >
                   <img src="/assets/aistudio/image_d23d7096.png" alt="" aria-hidden="true" />
+                  <span>{t('prevBtn')}</span>
                 </button>
-                <div className="deck-dots" aria-label="Story chapters">
-                  {WEDDING_CONFIG.story.map((s, idx) => (
-                    <button
-                      key={s[1]}
-                      type="button"
-                      className={idx === storyIdx ? 'active' : ''}
-                      aria-label={`Story chapter ${idx + 1}`}
-                      onClick={() => triggerStorySwipe(idx >= storyIdx ? 'left' : 'right', idx)}
-                    />
-                  ))}
+                <div className="deck-dots-wrap">
+                  <div className="senior-step-readout">
+                    {storyIdx + 1} / {totalStories}
+                  </div>
+                  <div className="deck-dots" aria-label="Story chapters">
+                    {WEDDING_CONFIG.story.map((s, idx) => (
+                      <button
+                        key={s[1]}
+                        type="button"
+                        className={idx === storyIdx ? 'active' : ''}
+                        aria-label={`Story chapter ${idx + 1}`}
+                        onClick={() => triggerStorySwipe(idx >= storyIdx ? 'left' : 'right', idx)}
+                      />
+                    ))}
+                  </div>
                 </div>
                 <button
                   type="button"
-                  className="icon-nav-btn story-nav-btn right"
+                  className="icon-nav-btn story-nav-btn right senior-nav-btn"
                   aria-label={t('nextStory')}
                   onClick={() => triggerStorySwipe('left', undefined, 'right')}
                 >
+                  <span>{t('nextBtn')}</span>
                   <img src="/assets/aistudio/image_d23d7096.png" alt="" aria-hidden="true" />
                 </button>
               </div>
-              <div className="k">{t('swipeHint')}</div>
+              <div className="k senior-guide-hint">{t('swipeHint')}</div>
             </div>
           </section>
 
@@ -2056,6 +2067,20 @@ export default function App() {
               <p className="pp rv" style={cssVarDelay(2)}>
                 <AnimatedWords text={t('ep')} variant="petal-float" baseDelay={0.2} />
               </p>
+              <div className="ev-bulk-bar rv" style={cssVarDelay(3)}>
+                <button
+                  type="button"
+                  className={`btn${openAllEvents ? '' : ' solid'}`}
+                  onClick={() => {
+                    setOpenAllEvents((prev) => !prev);
+                    setActiveEventIdx(null);
+                    playTone(openAllEvents ? 523 : 659, 0.05, 0.4);
+                  }}
+                >
+                  <BookOpen size={14} strokeWidth={1.85} aria-hidden="true" />
+                  <span>{openAllEvents ? t('closeAllEvents') : t('openAllEvents')}</span>
+                </button>
+              </div>
             </div>
 
             <div ref={eventsListRef} className="events-book-grid">
@@ -2071,7 +2096,7 @@ export default function App() {
                 });
                 const isPinnedOpen = activeEventIdx === evIdx;
                 const isHoveredOpen = hoveredEventIdx === evIdx;
-                const isOpen = isPinnedOpen || isHoveredOpen;
+                const isOpen = openAllEvents || isPinnedOpen || isHoveredOpen;
                 const isDayHighlighted = activeEvDay !== null && activeEvDay === ev.o;
                 const pairedMotif = MID_DATE_MOTIFS[evIdx];
 
@@ -2164,8 +2189,8 @@ export default function App() {
                           )}
                           <h3>{lang === 'hi' ? ev.hi : ev.en}</h3>
                           <span className="ec-cover-cue">
-                            <BookOpen size={11} strokeWidth={1.8} aria-hidden="true" />
-                            <span>{lang === 'hi' ? 'विवरण देखने के लिए स्पर्श करें' : 'Tap to open details & map'}</span>
+                            <BookOpen size={11} strokeWidth={1.9} aria-hidden="true" />
+                            <span>{t('tapCardDetails')}</span>
                           </span>
                         </div>
                       </div>
@@ -2200,7 +2225,7 @@ export default function App() {
                   <div className="cul-controls">
                     <button
                       type="button"
-                      className="icon-nav-btn cul-nav-btn left"
+                      className="icon-nav-btn cul-nav-btn left senior-nav-btn"
                       aria-label={t('panLeft')}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -2208,6 +2233,7 @@ export default function App() {
                       }}
                     >
                       <img src="/assets/aistudio/image_2511e818.png" alt="" aria-hidden="true" />
+                      <span>{t('prevBtn')}</span>
                     </button>
                     <div className="cul-pan-bar" aria-hidden="true">
                       <div className="cul-pan-meter">
@@ -2216,16 +2242,18 @@ export default function App() {
                     </div>
                     <button
                       type="button"
-                      className="icon-nav-btn cul-nav-btn right"
+                      className="icon-nav-btn cul-nav-btn right senior-nav-btn"
                       aria-label={t('panRight')}
                       onClick={(e) => {
                         e.stopPropagation();
                         stepCulPan(1);
                       }}
                     >
+                      <span>{t('nextBtn')}</span>
                       <img src="/assets/aistudio/image_2511e818.png" alt="" aria-hidden="true" />
                     </button>
                   </div>
+                  <div className="k senior-guide-hint">{t('cultHint')}</div>
                 </div>
 
                 <div className="cul-track" ref={culTrackRef}>
@@ -2372,16 +2400,22 @@ export default function App() {
                       { part: 'trav' as const, label: t('trav'), copy: t('travt'), freq: 784 },
                       { part: 'att' as const, label: t('att'), copy: t('attt'), freq: 880 },
                     ] as const
-                  ).map((card) => (
-                    <button
-                      key={card.part}
-                      type="button"
-                      className={`ig-card${venueAnimActive[card.part] ? ' ven-tap-same' : ''}${activeVenuePart === card.part ? ' ven-active' : ''}`}
-                      onClick={() => triggerVenuePart(card.part, card.freq)}
-                    >
-                      <b>{card.label}</b>
-                      <span>{card.copy}</span>
-                    </button>
+                  ).map((card, idx, arr) => (
+                    <Fragment key={card.part}>
+                      <button
+                        type="button"
+                        className={`ig-card${venueAnimActive[card.part] ? ' ven-tap-same' : ''}${activeVenuePart === card.part ? ' ven-active' : ''}`}
+                        onClick={() => triggerVenuePart(card.part, card.freq)}
+                      >
+                        <b>{card.label}</b>
+                        <span>{card.copy}</span>
+                      </button>
+                      {idx < arr.length - 1 && (
+                        <div className="ig-diamond-sep" aria-hidden="true">
+                          <img src="/assets/aistudio/image_2cb1b576.png" alt="" />
+                        </div>
+                      )}
+                    </Fragment>
                   ))}
                 </div>
                 <div className="ven-actions rv" style={cssVarDelay(4)}>
@@ -2552,19 +2586,42 @@ export default function App() {
               )}
 
               <div className="gal-nav">
-                <div className="deck-dots" aria-label="Album pages">
-                  {WEDDING_CONFIG.gallery.map((item, idx) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={idx === bookPage ? 'active' : ''}
-                      aria-label={`Page ${idx + 1}`}
-                      onClick={() => flipBookTo(idx)}
-                    />
-                  ))}
+                <button
+                  type="button"
+                  className="btn gal-step-btn"
+                  disabled={bookPage <= 0}
+                  onClick={() => flipBookTo(bookPage - 1)}
+                >
+                  <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+                  <span>{t('prevBtn')}</span>
+                </button>
+                <div className="deck-dots-wrap">
+                  <div className="senior-step-readout">
+                    {bookPage + 1} / {totalBookPhotos}
+                  </div>
+                  <div className="deck-dots" aria-label="Album pages">
+                    {WEDDING_CONFIG.gallery.map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={idx === bookPage ? 'active' : ''}
+                        aria-label={`Page ${idx + 1}`}
+                        onClick={() => flipBookTo(idx)}
+                      />
+                    ))}
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  className="btn gal-step-btn"
+                  disabled={bookPage >= totalBookPhotos - 1}
+                  onClick={() => flipBookTo(bookPage + 1)}
+                >
+                  <span>{t('nextBtn')}</span>
+                  <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+                </button>
               </div>
-              <div className="k">{t('flipHint')}</div>
+              <div className="k senior-guide-hint">{t('flipHint')}</div>
             </div>
           </section>
 
@@ -2819,6 +2876,7 @@ export default function App() {
                     <>
                       <form className="rv" style={cssVarDelay(2)} onSubmit={handleRsvpSubmit} noValidate>
                         <div className={`stp ${rsvpStep === 0 ? 'on' : ''}`}>
+                          <div className="rsvp-step-badge">{t('rsvpStep1Label')}</div>
                           <div>
                             <label htmlFor="rn">{t('nm')}</label>
                             <input
@@ -2879,6 +2937,7 @@ export default function App() {
                         </div>
 
                         <div className={`stp ${rsvpStep === 1 ? 'on' : ''}`}>
+                          <div className="rsvp-step-badge">{t('rsvpStep2Label')}</div>
                           <div>
                             <span className="lb">{t('ev')}</span>
                             <div className="pl">
@@ -3112,6 +3171,21 @@ export default function App() {
                   </span>
                 </div>
               </div>
+            </div>
+            <div className="bl-popup-actions">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setBlPopupFlipped((f) => !f);
+                  playTone(blPopupFlipped ? 523 : 659, 0.045, 0.36);
+                }}
+              >
+                {t('flipCardBtn')}
+              </button>
+              <button type="button" className="btn solid" onClick={closeBlessingPopup}>
+                {t('thankClose')}
+              </button>
             </div>
             <div className="bl-popup-hint">{t('tapCardFlipHint')}</div>
           </div>
